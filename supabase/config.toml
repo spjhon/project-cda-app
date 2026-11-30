@@ -217,14 +217,22 @@ otp_length = 6
 otp_expiry = 3600
 
 # Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "notificaciones@cda-app.com"
+sender_name = "Cda-app"
+
+[auth.email.template.confirmation]
+subject = "Activa tu cuenta en Cdapp"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Tu código de acceso a Cdapp"
+content_path = "./supabase/templates/codigo_otp.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

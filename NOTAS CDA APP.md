@@ -66,6 +66,9 @@ comando para desplegar funciones edge: `pnpx supabase functions deploy`
 - ojo con los rates repetidos cuando se vuelve a crear un rate
 - pasar el sistema de autenticacion a edge functions
 - crear la tabla entry_order_fees para guardar el historico de los fees utilizados y al momento de guardar datos editados desde el form de la oficina, que elimine los fees viejos e inserte los nuevos por si se utilizo un set de rates nuevos, osea que se edito la tarifa.
+- agregar la proteccion de is active tanto en los context como en el proxy y en las funciones y donde aplique
+- hacer la parte del cierre de caja
+- organizar el auth
 
 ## FEATURES QUE FALTAN
 

@@ -60,6 +60,7 @@ export default function DashboardLayout({ children, params }: DashboardLayout) {
       .from("service_users")
       .select("id, document_type, document_number, is_active, signature_path")
       .eq("auth_user_id", authId)
+      .eq("is_active", true)
       .single();
 
     if (serviceError) {

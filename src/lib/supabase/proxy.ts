@@ -93,16 +93,18 @@ if (isMainDomain) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value),
-          );
-          // Actualizamos la respuesta base con las nuevas cookies
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options),
-          );
-        },
+       setAll(cookiesToSet, headers) {
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
+        supabaseResponse = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) =>
+          supabaseResponse.cookies.set(name, value, options),
+        );
+        Object.entries(headers).forEach(([key, value]) =>
+          supabaseResponse.headers.set(key, value),
+        );
+      },
       },
     },
   );
@@ -126,7 +128,7 @@ if (isMainDomain) {
 
    
 
-if (!sessionUser || !isPlatformAdmin) {
+    if (!sessionUser || !isPlatformAdmin) {
       // Si no hay usuario y esta en la seccion del dashboard del admin
       const adminloginUrl = new URL("/admin", request.url)
       const response = NextResponse.redirect(adminloginUrl);

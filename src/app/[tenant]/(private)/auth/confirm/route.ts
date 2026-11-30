@@ -1,7 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { buildUrl, getHostnameAndPort } from "@/lib/url-helpers";
 import { type EmailOtpType } from "@supabase/supabase-js";
-import { type NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from "next/server";
 
 /**
  * This is a route handler that receives the links that arrive in emails for account verification, magic link login, and password recovery.
@@ -9,44 +9,65 @@ import { type NextRequest, NextResponse } from 'next/server';
  * @returns Redirections according to the URL structure in the request
  */
 export async function GET(request: NextRequest) {
-
   // Extraction of request parameters.
   const { searchParams } = new URL(request.url);
-  const token = searchParams.get("token")
-  const type = searchParams.get("type") as EmailOtpType
-  const redirect = searchParams.get("redirect")
-  
+  const token = searchParams.get("token");
+  const type = searchParams.get("type") as EmailOtpType;
+
   const supabaseServerClient = await createSupabaseServerClient();
 
   //host from the url, (fullmotos, viterbocaldas, autobig, tecnofresno)
   const [hostname] = getHostnameAndPort(request);
-  
+
   const tenant = hostname;
 
   //if there is a token and a type from the redirect link form the email, do this logic
   if (token && type) {
-    
-    const { error } = await supabaseServerClient.auth.verifyOtp({ token_hash: token, type });
+    const { error } = await supabaseServerClient.auth.verifyOtp({
+      token_hash: token,
+      type,
+    });
 
     if (!error) {
       // This redirect come from the email to create a new password, the user is loged in at this point
-      if (redirect === "newpassword"){
-        return NextResponse.redirect(buildUrl("/auth/update-password", tenant, request), { status: 303 });
-      }else{
-        return NextResponse.redirect(buildUrl("/dashboard", tenant, request), { status: 303 });
+      if (type === "recovery") {
+        return NextResponse.redirect(
+          buildUrl("/auth/update-password", tenant, request),
+          { status: 303 },
+        );
       }
-      
+
+      if (type === "signup") {
+        return NextResponse.redirect(
+          buildUrl("/auth/confirm-signup", tenant, request),
+          { status: 303 },
+        );
+      }
+      return NextResponse.redirect(buildUrl("/dashboard", tenant, request), {
+        status: 303,
+      });
     } else {
-      return NextResponse.redirect(buildUrl(`/error?type=${error.message ? "Error al verificar token: " + error.message : "Error al verificar token"}`, tenant, request), { status: 303 });
+      return NextResponse.redirect(
+        buildUrl(
+          `/error?type=${error.message ? "Error al verificar token: " + error.message : "Error al verificar token"}`,
+          tenant,
+          request,
+        ),
+        { status: 303 },
+      );
     }
   }
 
   //If there is neither a token nor a type, the user is redirected to the error page
-  return NextResponse.redirect(buildUrl("/error?type=No existe el tocken o el tipo de verificacion es incorrecto", tenant, request), { status: 303 });
+  return NextResponse.redirect(
+    buildUrl(
+      "/error?type=No existe el tocken o el tipo de verificacion es incorrecto",
+      tenant,
+      request,
+    ),
+    { status: 303 },
+  );
 }
-
-
-
 
 /**El por que de redirect en GET y por que el NextResponse en POST
  * entonces si es get se utiliza redirect y si se utiliza post se utiliza 

@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { resendConfirmationEmail } from "@/lib/server-actions/resendConfirmationEmail";
 
 const SELECT_ROLES_SISTEMA = [
   { label: "Recepcionista", value: "recepcionista" },
@@ -44,6 +45,12 @@ export function AdminSignUpForm({
   const [documentNumber, setDocumentNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [userRole, setUserRole] = useState("");
+
+
+   const [resendEmail, setResendEmail] = useState("");
+  const [isResending, setIsResending] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
+  
 
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -96,6 +103,42 @@ export function AdminSignUpForm({
       setIsLoading(false);
     }
   }
+
+   async function handleResend(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    setResendError(null);
+    setError(null);
+
+    const emailToResend = resendEmail.trim().toLowerCase();
+
+    if (!emailToResend) {
+      setResendError("Ingresa un correo para reenviar la confirmación.");
+      return;
+    }
+
+    setIsResending(true);
+
+    try {
+      const result = await resendConfirmationEmail(emailToResend, tenant);
+
+      if (result.error) {
+        setResendError(result.error);
+      } else {
+        window.alert(result.message);
+        setResendEmail("");
+      }
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error
+          ? "Error reenviando: " + err.message
+          : "Ocurrió un error desconocido";
+      setResendError(errorMessage);
+    } finally {
+      setIsResending(false);
+    }
+  }
+
 
   return (
     <div
@@ -311,6 +354,44 @@ export function AdminSignUpForm({
           </form>
         </CardContent>
       </Card>
+
+            {/* REENVIAR CONFIRMACIÓN */}
+      <div className="mt-4 border-t border-border pt-4">
+        <p className="text-sm font-medium mb-2">
+          ¿El correo de confirmación expiró?
+        </p>
+
+        <form onSubmit={handleResend} className="flex flex-col gap-2">
+          <div className="grid gap-2">
+            <Label htmlFor="resendEmail">Correo a reenviar</Label>
+            <Input
+              id="resendEmail"
+              type="email"
+              name="resendEmail"
+              placeholder="m@ejemplo.com"
+              required
+              value={resendEmail}
+              onChange={(e) => {
+                setResendEmail(e.target.value);
+                if (resendError) setResendError(null);
+              }}
+            />
+          </div>
+
+          {resendError && (
+            <p className="text-sm font-medium text-red-500">{resendError}</p>
+          )}
+
+          <Button
+            type="submit"
+            variant="outline"
+            className="w-full"
+            disabled={isResending}
+          >
+            {isResending ? "Reenviando..." : "Reenviar confirmación"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

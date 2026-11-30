@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tu código de acceso</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #f4f4f5;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+      }
+      .container {
+        max-width: 500px;
+        margin: 40px auto;
+        padding: 20px;
+      }
+      .card {
+        background-color: #ffffff;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 32px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+      .logo {
+        font-size: 18px;
+        font-weight: 600;
+        color: #09090b;
+        text-decoration: none;
+        display: inline-block;
+        margin-bottom: 24px;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        color: #09090b;
+        margin: 0 0 8px 0;
+      }
+      .subtitle {
+        font-size: 14px;
+        color: #71717a;
+        margin: 0 0 24px 0;
+        line-height: 1.5;
+      }
+      .code-box {
+        background-color: #f4f4f5;
+        border-radius: 6px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 24px;
+      }
+      .code-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #71717a;
+        display: block;
+        margin-bottom: 10px;
+      }
+      .code-value {
+        font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        color: #09090b;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid #e4e4e7;
+        margin: 24px 0;
+      }
+      .footer {
+        font-size: 12px;
+        color: #a1a1aa;
+        line-height: 1.6;
+      }
+      .footer p {
+        margin: 0 0 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <a href="{{ .SiteURL }}" class="logo">Cdapp</a>
+
+        <h1>Inicia sesión</h1>
+        <p class="subtitle">
+          Hola{{ if .Data.name }} {{ .Data.name }}{{ end }}, usa el siguiente
+          código para acceder a tu cuenta.
+        </p>
+
+        <div class="code-box">
+          <span class="code-label">Código de verificación</span>
+          <strong class="code-value">{{ .Token }}</strong>
+        </div>
+
+        <hr />
+
+        <div class="footer">
+          <p>
+            Si no solicitaste este código, puedes ignorar este mensaje de forma
+            segura.
+          </p>
+          <p>Este código expirará en 10 minutos.</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

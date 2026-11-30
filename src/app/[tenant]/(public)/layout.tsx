@@ -5,22 +5,16 @@ export const metadata: Metadata = {
     template: "%s",
     default: "Centro de Diagnóstico Automotor",
   },
-  description: "Plataforma oficial para la gestión de trámites, consultas del RUNT y radicación de PQRSF.",
+  description:
+    "Plataforma oficial para la gestión de trámites, consultas del RUNT y radicación de PQRSF.",
   robots: {
     index: true,
     follow: true,
   },
 };
 
-
-
 export default function layout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <>
-    
-    {children}
-    </>
-  )
+  return <>{children}</>;
 }
