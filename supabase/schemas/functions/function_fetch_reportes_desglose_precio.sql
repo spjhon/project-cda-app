@@ -1,4 +1,15 @@
-DROP FUNCTION IF EXISTS public.fetch_reportes_desglose_precio(UUID, INTEGER, INTEGER, public.service_type_enum);
+-- ============================================================================
+-- MIGRACIÓN: Actualización de fetch_reportes_desglose_precio
+-- Propósito: Apuntar la consulta a la vista unificada v_reportes_desglose_precio
+--            (histórico materializado hasta ayer + día de hoy en tiempo real).
+-- ============================================================================
+
+DROP FUNCTION IF EXISTS public.fetch_reportes_desglose_precio(
+    UUID,
+    INTEGER,
+    INTEGER,
+    public.service_type_enum
+);
 
 CREATE OR REPLACE FUNCTION public.fetch_reportes_desglose_precio(
     p_tenant_id     UUID,
@@ -21,7 +32,7 @@ DECLARE
     v_chart_anio JSON;
 BEGIN
     -- ========================================================
-    -- 1. Validar tenant
+    -- 1. Validar tenant (usuario autenticado activo con permiso)
     -- ========================================================
     SELECT EXISTS (
         SELECT 1
@@ -39,7 +50,7 @@ BEGIN
     END IF;
 
     -- ========================================================
-    -- 2. Validar mes y año
+    -- 2. Validar rango de mes y año solicitados
     -- ========================================================
     IF p_mes < 1 OR p_mes > 12 THEN
         RAISE EXCEPTION 'Mes inválido: % (debe estar entre 1 y 12)', p_mes;
@@ -50,7 +61,9 @@ BEGIN
     END IF;
 
     -- ========================================================
-    -- 3. CHART DEL MES: todos los días del mes
+    -- 3. CHART DEL MES: todos los días del mes (1..último día)
+    --    Consulta public.v_reportes_desglose_precio para incluir
+    --    tanto el histórico hasta ayer como el día de hoy en vivo.
     -- ========================================================
     SELECT json_agg(row_to_json(d) ORDER BY d.fecha)
     INTO v_chart_mes
@@ -92,36 +105,38 @@ BEGIN
             COALESCE(SUM(mv.total), 0)::numeric(12,2)                  AS total,
             COALESCE(SUM(mv.num_ordenes), 0)::INTEGER                  AS num_ordenes,
 
-            -- 👇 NUEVO: combinaciones del día como JSON
+            -- Combinaciones (tipo_vehiculo_tipo_servicio) del día como JSONB
             COALESCE(
-    (
-        SELECT jsonb_object_agg(combinacion, total)
-        FROM (
-            SELECT
-                mv2.vehiculo_tipo_snapshot::text || '_' ||
-                mv2.vehiculo_tipo_servicio_snapshot::text AS combinacion,
-                SUM(mv2.num_ordenes) AS total
-            FROM public.mv_reportes_desglose_precio mv2
-            WHERE mv2.fecha = cal.fecha_calendario
-              AND mv2.tenant_id = p_tenant_id
-              AND (p_service_type IS NULL OR mv2.service_type = p_service_type)
-            GROUP BY
-                mv2.vehiculo_tipo_snapshot,
-                mv2.vehiculo_tipo_servicio_snapshot
-        ) sub
-    ),
-    '{}'::jsonb
-) AS combinaciones
+                (
+                    SELECT jsonb_object_agg(combinacion, total)
+                    FROM (
+                        SELECT
+                            mv2.vehiculo_tipo_snapshot::text || '_' ||
+                            mv2.vehiculo_tipo_servicio_snapshot::text AS combinacion,
+                            SUM(mv2.num_ordenes) AS total
+                        FROM public.v_reportes_desglose_precio mv2
+                        WHERE mv2.fecha = cal.fecha_calendario
+                          AND mv2.tenant_id = p_tenant_id
+                          AND (p_service_type IS NULL OR mv2.service_type = p_service_type)
+                        GROUP BY
+                            mv2.vehiculo_tipo_snapshot,
+                            mv2.vehiculo_tipo_servicio_snapshot
+                    ) sub
+                ),
+                '{}'::jsonb
+            ) AS combinaciones
         FROM todos_los_dias cal
-        LEFT JOIN public.mv_reportes_desglose_precio mv
+        LEFT JOIN public.v_reportes_desglose_precio mv
             ON mv.fecha = cal.fecha_calendario
-            AND mv.tenant_id = p_tenant_id
-            AND (p_service_type IS NULL OR mv.service_type = p_service_type)
+           AND mv.tenant_id = p_tenant_id
+           AND (p_service_type IS NULL OR mv.service_type = p_service_type)
         GROUP BY cal.fecha_calendario
     ) d;
 
     -- ========================================================
     -- 4. CHART DEL AÑO: todos los meses (1 al 12)
+    --    Consulta public.v_reportes_desglose_precio para incluir
+    --    el mes actual actualizado hasta el día de hoy en vivo.
     -- ========================================================
     SELECT json_agg(row_to_json(m) ORDER BY m.numero_mes)
     INTO v_chart_anio
@@ -168,29 +183,29 @@ BEGIN
             COALESCE(SUM(mv.total), 0)::numeric(12,2)                  AS total,
             COALESCE(SUM(mv.num_ordenes), 0)::INTEGER                  AS num_ordenes,
 
-            -- 👇 NUEVO: combinaciones del mes como JSON
+            -- Combinaciones (tipo_vehiculo_tipo_servicio) del mes como JSONB
             COALESCE(
-            (
-                SELECT jsonb_object_agg(combinacion, total)
-                FROM (
-                    SELECT
-                        mv2.vehiculo_tipo_snapshot::text || '_' ||
-                        mv2.vehiculo_tipo_servicio_snapshot::text AS combinacion,
-                        SUM(mv2.num_ordenes) AS total   -- 👈 SUM, no el valor crudo
-                    FROM public.mv_reportes_desglose_precio mv2
-                    WHERE mv2.fecha >= make_date(p_ano, cal.numero_mes, 1)
-                    AND mv2.fecha <  (make_date(p_ano, cal.numero_mes, 1) + INTERVAL '1 month')::DATE
-                    AND mv2.tenant_id = p_tenant_id
-                    AND (p_service_type IS NULL OR mv2.service_type = p_service_type)
-                    GROUP BY
-                        mv2.vehiculo_tipo_snapshot,
-                        mv2.vehiculo_tipo_servicio_snapshot
-                ) sub
-            ),
-            '{}'::jsonb
-        ) AS combinaciones
+                (
+                    SELECT jsonb_object_agg(combinacion, total)
+                    FROM (
+                        SELECT
+                            mv2.vehiculo_tipo_snapshot::text || '_' ||
+                            mv2.vehiculo_tipo_servicio_snapshot::text AS combinacion,
+                            SUM(mv2.num_ordenes) AS total
+                        FROM public.v_reportes_desglose_precio mv2
+                        WHERE mv2.fecha >= make_date(p_ano, cal.numero_mes, 1)
+                          AND mv2.fecha <  (make_date(p_ano, cal.numero_mes, 1) + INTERVAL '1 month')::DATE
+                          AND mv2.tenant_id = p_tenant_id
+                          AND (p_service_type IS NULL OR mv2.service_type = p_service_type)
+                        GROUP BY
+                            mv2.vehiculo_tipo_snapshot,
+                            mv2.vehiculo_tipo_servicio_snapshot
+                    ) sub
+                ),
+                '{}'::jsonb
+            ) AS combinaciones
         FROM todos_los_meses cal
-        LEFT JOIN public.mv_reportes_desglose_precio mv
+        LEFT JOIN public.v_reportes_desglose_precio mv
             ON mv.fecha >= make_date(p_ano, cal.numero_mes, 1)
            AND mv.fecha <  (make_date(p_ano, cal.numero_mes, 1) + INTERVAL '1 month')::DATE
            AND mv.tenant_id = p_tenant_id
@@ -199,14 +214,33 @@ BEGIN
     ) m;
 
     -- ========================================================
-    -- 5. Devolver ambos JSONs
+    -- 5. Devolver ambos JSONs (chart_mes y chart_anio)
     -- ========================================================
     RETURN QUERY
     SELECT COALESCE(v_chart_mes, '[]'::json), COALESCE(v_chart_anio, '[]'::json);
 END;
 $$;
 
--- PERMISOS
-REVOKE EXECUTE ON FUNCTION public.fetch_reportes_desglose_precio(UUID, INTEGER, INTEGER, public.service_type_enum) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.fetch_reportes_desglose_precio(UUID, INTEGER, INTEGER, public.service_type_enum) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.fetch_reportes_desglose_precio(UUID, INTEGER, INTEGER, public.service_type_enum) TO service_role;
+-- ============================================================
+-- PERMISOS DE EJECUCIÓN
+-- ============================================================
+REVOKE EXECUTE ON FUNCTION public.fetch_reportes_desglose_precio(
+    UUID,
+    INTEGER,
+    INTEGER,
+    public.service_type_enum
+) FROM PUBLIC;
+
+GRANT EXECUTE ON FUNCTION public.fetch_reportes_desglose_precio(
+    UUID,
+    INTEGER,
+    INTEGER,
+    public.service_type_enum
+) TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.fetch_reportes_desglose_precio(
+    UUID,
+    INTEGER,
+    INTEGER,
+    public.service_type_enum
+) TO service_role;

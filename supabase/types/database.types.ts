@@ -804,6 +804,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"v_reportes_desglose_precio": {
+                  Row: {
+                    "base_iva_amount": number | null,"base_iva_percentage": number | null,"base_price": number | null,"fecha": string | null,"fee_ansv_amount": number | null,"fee_ansv_iva": number | null,"fee_ansv_iva_percentage": number | null,"fee_entidad_amount": number | null,"fee_entidad_iva": number | null,"fee_entidad_iva_percentage": number | null,"fee_runt_amount": number | null,"fee_runt_iva": number | null,"fee_runt_iva_percentage": number | null,"fee_sicov_amount": number | null,"fee_sicov_iva": number | null,"fee_sicov_iva_percentage": number | null,"fees_iva_total": number | null,"fees_subtotal": number | null,"iva_total": number | null,"num_ordenes": number | null,"service_type": Database["public"]['Enums']["service_type_enum"] | null,"subtotal": number | null,"tenant_id": string | null,"total": number | null,"vehiculo_tipo_servicio_snapshot": Database["public"]['Enums']["vehicle_service_type_enum"] | null,"vehiculo_tipo_snapshot": Database["public"]['Enums']["vehicle_type_enum"] | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {

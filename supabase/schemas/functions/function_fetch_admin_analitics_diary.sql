@@ -11,16 +11,11 @@ SECURITY INVOKER
 SET search_path = public
 AS $$
 DECLARE
-    v_hoy_inicio TIMESTAMPTZ := DATE_TRUNC('day', NOW());
-    v_hoy_fin TIMESTAMPTZ := DATE_TRUNC('day', NOW()) + INTERVAL '1 day';
+    v_hoy_inicio TIMESTAMPTZ := (DATE_TRUNC('day', NOW() AT TIME ZONE 'America/Bogota') AT TIME ZONE 'America/Bogota');
+    v_hoy_fin    TIMESTAMPTZ := v_hoy_inicio + INTERVAL '1 day';
 BEGIN
-    -- =========================================================
-    -- PASO 1: VALIDAR EL TENANT SOLICITADO
-    -- =========================================================
-
     IF p_tenant_id IS NULL THEN
-        RAISE EXCEPTION
-            'El tenant seleccionado es obligatorio.';
+        RAISE EXCEPTION 'El tenant seleccionado es obligatorio.';
     END IF;
 
     IF NOT EXISTS (
@@ -32,24 +27,18 @@ BEGIN
           AND su.is_active = true
           AND tp.tenant_id = p_tenant_id
     ) THEN
-        RAISE EXCEPTION
-            'Acceso denegado: el usuario no tiene permisos para este tenant.';
+        RAISE EXCEPTION 'Acceso denegado: el usuario no tiene permisos para este tenant.';
     END IF;
-
-    -- =========================================================
-    -- PASO 2: CALCULAR AMBOS TOTALES
-    -- =========================================================
 
     RETURN QUERY
     SELECT
         COUNT(*)::INTEGER AS total_servicio_hoy,
-
         COUNT(*) FILTER (
             WHERE eo.resultado_revision = 'rechazado'
         )::INTEGER AS total_rechazado_hoy
-
     FROM public.entry_orders eo
     WHERE eo.tenant_id = p_tenant_id
+      AND eo.estado_orden = 'finalizada'::public.order_status_enum
       AND (
           p_servicio_tipo IS NULL
           OR eo.service_type = p_servicio_tipo
@@ -61,9 +50,9 @@ BEGIN
       )
       AND eo.fecha >= v_hoy_inicio
       AND eo.fecha < v_hoy_fin;
-
 END;
 $$;
+
 
 -- =============================================================
 -- PERMISOS DE EJECUCIÓN

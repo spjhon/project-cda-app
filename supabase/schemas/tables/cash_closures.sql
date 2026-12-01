@@ -218,6 +218,13 @@ FOR EACH ROW
 EXECUTE FUNCTION public.set_updated_at();
 
 
+create trigger trg_cancel_pending_orders_on_closure
+after insert on public.cash_closures
+for each row
+execute function public.fn_cancel_pending_orders_on_closure();
+
+
+
 -- ============================================================
 -- PERMISOS
 -- ============================================================

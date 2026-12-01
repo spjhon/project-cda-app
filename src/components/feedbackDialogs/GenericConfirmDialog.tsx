@@ -22,6 +22,7 @@ interface GenericConfirmDialogProps {
 
   confirmText?: string
   cancelText?: string
+  confirmVariant?: "default" | "destructive"
 
   onConfirm: () => void | Promise<void>
 
@@ -47,6 +48,7 @@ export function GenericConfirmDialog({
   itemDetails,
   confirmText = "Confirmar",
   cancelText = "Cancelar",
+  confirmVariant = "destructive",
   onConfirm,
   isPending = false,
   error = null,
@@ -109,7 +111,7 @@ export function GenericConfirmDialog({
 
           <Button
             type="button"
-            variant="destructive"
+            variant={confirmVariant}
             disabled={isPending}
             onClick={handleConfirm}
           >

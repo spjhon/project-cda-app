@@ -123,7 +123,6 @@ export default function CierreCajaComponent({
     permissionsContext?.PermissionsContextValue.tenantObject?.id;
 
   const existingClosure = cashClosureQuery.data;
- 
 
   // Estados locales: undefined indica que el usuario aún no ha editado ese campo
   // y debe reflejar lo que venga desde el padre sin desmontar el componente
@@ -145,6 +144,7 @@ export default function CierreCajaComponent({
   >(undefined);
 
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
 
   // Valores efectivos sincronizados
   const efectivo =
@@ -184,6 +184,8 @@ export default function CierreCajaComponent({
   const totalUsuario =
     Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
 
+  const totalCuadra = totalUsuario === totalSistema;
+
   const handlePasteImage = async (
     e: React.ClipboardEvent<HTMLDivElement>,
     setImage: (img: File | string | null | undefined) => void,
@@ -207,6 +209,73 @@ export default function CierreCajaComponent({
       }
     }
   };
+
+
+
+
+  const handleOpenConfirmModal = () => {
+    setErrorsList(null);
+
+    const contextErrors: string[] = [];
+    if (!tenant_id) contextErrors.push("Falta el tenant_id del usuario.");
+    if (!nameStaff)
+      contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
+    if (!typeDocumentStaff)
+      contextErrors.push("Falta el tipo de documento del usuario.");
+    if (!numberDocumentStaff)
+      contextErrors.push("Falta el número de documento del usuario.");
+    if (!jasperImage)
+      contextErrors.push(
+        "Debes adjuntar el comprobante de la entidad recaudadora.",
+      );
+    if (!accountingImage)
+      contextErrors.push(
+        "Debes adjuntar el comprobante del software contable (Siigo).",
+      );
+    if (!fecha) contextErrors.push("Falta la fecha del cierre.");
+
+    if (contextErrors.length > 0) {
+      setErrorsList(contextErrors);
+      setIsErrorDialogOpen(true);
+      return;
+    }
+
+    const totalRegistered =
+      Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+
+    const validation = cashClosureSchema.safeParse({
+      tenant_id: tenant_id!,
+      service_type: serviceType,
+      closure_date: fecha,
+      cash_amount: Number(efectivo || 0),
+      card_amount: Number(tarjetas || 0),
+      credit_amount: Number(credito || 0),
+      total_registered: totalRegistered,
+      total_system: totalSistema,
+      difference: totalRegistered - totalSistema,
+      closed_by_name: nameStaff!,
+      closed_by_document_type: typeDocumentStaff!,
+      closed_by_document_number: numberDocumentStaff!,
+      notes: notas.trim() || null,
+      jasper_screenshot_path: "pending",
+      accounting_screenshot_path: "pending",
+    });
+
+    if (!validation.success) {
+      setErrorsList(validation.error.issues.map((issue) => issue.message));
+      setIsErrorDialogOpen(true);
+      return;
+    }
+
+    setIsConfirmDialogOpen(true);
+  };
+
+
+
+
+
+
+
 
   const handleConfirmClosure = async () => {
     setErrorsList(null);
@@ -318,6 +387,7 @@ export default function CierreCajaComponent({
       };
 
       await createClosure.mutateAsync(finalPayload);
+      setIsConfirmDialogOpen(false);
 
       setSuccessMessages([
         `Cierre de caja registrado correctamente para el día ${fecha}.`,
@@ -362,6 +432,7 @@ export default function CierreCajaComponent({
           : "Ocurrió un error inesperado al registrar el cierre de caja.";
 
       setErrorsList([message]);
+      setIsConfirmDialogOpen(false);
       setIsErrorDialogOpen(true);
     }
   };
@@ -475,11 +546,17 @@ export default function CierreCajaComponent({
             </div>
 
             {/* SUMA DE INPUTS DEL USUARIO */}
-            <div className="flex flex-col gap-1.5 p-3 rounded-lg border border-primary/20 bg-primary/5">
-              <span className="text-[10px] uppercase font-bold text-primary/80 tracking-wider">
+            <div
+              className={`flex flex-col gap-1.5 p-3 rounded-lg border ${
+                totalCuadra
+                  ? "border-green-600/30 bg-green-600/10 text-green-700 dark:text-green-400"
+                  : "border-amber-600/30 bg-amber-600/10 text-amber-700 dark:text-amber-400"
+              }`}
+            >
+              <span className="text-[10px] uppercase font-bold opacity-80 tracking-wider">
                 Total registrado por ti
               </span>
-              <p className="text-xl font-bold tracking-tight text-primary">
+              <p className="text-xl font-bold tracking-tight">
                 ${totalUsuario.toLocaleString("es-CO")}
               </p>
             </div>
@@ -729,7 +806,7 @@ export default function CierreCajaComponent({
 
             <Button
               type="button"
-              onClick={handleConfirmClosure}
+              onClick={handleOpenConfirmModal}
               disabled={
                 createClosure.isPending ||
                 cancelClosure.isPending ||
@@ -737,8 +814,6 @@ export default function CierreCajaComponent({
                   existingClosure && existingClosure.status !== "cancelled",
                 )
               }
-
-              
               className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-6 py-5 rounded-xl shadow-md shadow-primary/10 transition-all duration-200 hover:-translate-y-px active:translate-y-px flex items-center gap-2 cursor-pointer"
             >
               {createClosure.isPending ? "Guardando..." : "Confirmar cierre"}
@@ -792,6 +867,20 @@ export default function CierreCajaComponent({
           setEditedAccountingImage(undefined);
           setIsCancelDialogOpen(false);
         }}
+      />
+           <GenericConfirmDialog
+        open={isConfirmDialogOpen}
+        onOpenChange={setIsConfirmDialogOpen}
+        title="¿Confirmar cierre de caja?"
+        description="Atención: Al confirmar este cierre de caja, todas las órdenes de entrada del día que aún no estén finalizadas se anularán automáticamente. ¿Estás seguro de continuar?"
+        itemName={`Cierre ${serviceType} — ${fecha}`}
+        itemDetails={`Total registrado: $${totalUsuario.toLocaleString("es-CO")} | Total sistema: $${totalSistema.toLocaleString("es-CO")}`}
+        confirmText="Sí, confirmar cierre"
+        cancelText="Revisar datos"
+        confirmVariant="default"
+        isPending={createClosure.isPending}
+        error={null}
+        onConfirm={handleConfirmClosure}
       />
     </div>
   );
