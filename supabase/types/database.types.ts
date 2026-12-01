@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "entry_order_fee_snapshot": {
+            "cash_closures": {
+                  Row: {
+                    "accounting_screenshot_path": string | null,"card_amount": number,"cash_amount": number,"closed_by_document_number": string,"closed_by_document_type": string,"closed_by_name": string,"closure_date": string,"created_at": string,"credit_amount": number,"difference": number,"id": string,"jasper_screenshot_path": string | null,"notes": string | null,"service_type": Database["public"]['Enums']["service_type_enum"],"status": string,"tenant_id": string,"total_registered": number,"total_system": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accounting_screenshot_path"?: string | null,"card_amount"?: number,"cash_amount"?: number,"closed_by_document_number": string,"closed_by_document_type": string,"closed_by_name": string,"closure_date": string,"created_at"?: string,"credit_amount"?: number,"difference"?: number,"id"?: string,"jasper_screenshot_path"?: string | null,"notes"?: string | null,"service_type": Database["public"]['Enums']["service_type_enum"],"status"?: string,"tenant_id": string,"total_registered"?: number,"total_system"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "accounting_screenshot_path"?: string | null,"card_amount"?: number,"cash_amount"?: number,"closed_by_document_number"?: string,"closed_by_document_type"?: string,"closed_by_name"?: string,"closure_date"?: string,"created_at"?: string,"credit_amount"?: number,"difference"?: number,"id"?: string,"jasper_screenshot_path"?: string | null,"notes"?: string | null,"service_type"?: Database["public"]['Enums']["service_type_enum"],"status"?: string,"tenant_id"?: string,"total_registered"?: number,"total_system"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_closures_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"entry_order_fee_snapshot": {
                   Row: {
                     "created_at": string,"entry_order_price_snapshot_id": string,"fee_amount": number,"fee_description": string | null,"fee_name": string,"fee_total": number,"id": string,"iva_amount": number,"iva_percentage": number,"tenant_id": string,"vehicle_age_from": number | null,"vehicle_age_to": number | null,"vehicle_age_years": number | null
                   }

@@ -408,7 +408,7 @@ export default function RatesTable() {
   })
 
 
-  console.log("Rates para pricing table: ", rates)
+  //console.log("Rates para pricing table: ", rates)
  
 /* ==========================================
  * MUTATION: ESTADO ACTIVO

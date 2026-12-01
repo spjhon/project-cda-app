@@ -91,6 +91,13 @@ const NavOficina: NavItem[] = [
   },
 
   {
+    title: "Cierre de caja", // 🔥 NUEVO MÓDULO
+    description: "Cierre de caja diario",
+    href: "/dashboard/oficina/cierre-caja",
+    icon: UserCog, // Queda impecable con el contenedor dinámico del sidebar
+  },
+
+  {
     title: "Mi Perfil", // 🔥 NUEVO MÓDULO
     description: "Gestionar tu cuenta, firma y credenciales",
     href: "/dashboard/oficina/perfil",

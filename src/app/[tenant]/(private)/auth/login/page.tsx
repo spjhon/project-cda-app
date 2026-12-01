@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 
 
@@ -25,6 +26,7 @@ export default async function Login({
   searchParams: Promise<{ magicLink: string }>;
   params: Promise<{ tenant: string }>;
 }) {
+  await connection()
   //Parameter extraction and search parameters.
   const { tenant } = await params;
   const { magicLink } = await searchParams;
