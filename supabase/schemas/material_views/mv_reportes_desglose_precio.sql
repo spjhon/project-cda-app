@@ -1,65 +1,52 @@
 DROP MATERIALIZED VIEW IF EXISTS public.mv_reportes_desglose_precio;
 
 CREATE MATERIALIZED VIEW public.mv_reportes_desglose_precio AS
-
 SELECT
-    (ps.created_at AT TIME ZONE 'America/Bogota')::date AS fecha,
-    ps.tenant_id,
+    (eo.created_at AT TIME ZONE 'America/Bogota')::date AS fecha,
+    eo.tenant_id,
     eo.service_type,
     eo.vehiculo_tipo_snapshot,
-    eo.vehiculo_tipo_servicio_snapshot,                    -- 👈 NUEVO: público/particular
+    eo.vehiculo_tipo_servicio_snapshot,
 
-    -- ========================================================
     -- PRECIO BASE
-    -- ========================================================
     COALESCE(SUM(ps.base_price), 0)::numeric(12,2)             AS base_price,
     COALESCE(SUM(ps.base_price_iva_amount), 0)::numeric(12,2)  AS base_iva_amount,
-    MAX(ps.base_price_iva_percentage)::numeric(5,2)            AS base_iva_percentage,  -- 👈 NUEVO
+    MAX(ps.base_price_iva_percentage)::numeric(5,2)            AS base_iva_percentage,
 
-    -- ========================================================
     -- SICOV
-    -- ========================================================
     COALESCE(SUM(fees.sicov_amount), 0)::numeric(12,2)         AS fee_sicov_amount,
     COALESCE(SUM(fees.sicov_iva), 0)::numeric(12,2)            AS fee_sicov_iva,
-    MAX(fees.sicov_iva_percentage)::numeric(5,2)               AS fee_sicov_iva_percentage,  -- 👈 NUEVO
+    MAX(fees.sicov_iva_percentage)::numeric(5,2)               AS fee_sicov_iva_percentage,
 
-    -- ========================================================
     -- ENTIDAD RECAUDADORA
-    -- ========================================================
     COALESCE(SUM(fees.entidad_amount), 0)::numeric(12,2)       AS fee_entidad_amount,
     COALESCE(SUM(fees.entidad_iva), 0)::numeric(12,2)          AS fee_entidad_iva,
-    MAX(fees.entidad_iva_percentage)::numeric(5,2)             AS fee_entidad_iva_percentage,  -- 👈 NUEVO
+    MAX(fees.entidad_iva_percentage)::numeric(5,2)             AS fee_entidad_iva_percentage,
 
-    -- ========================================================
     -- COMISIÓN RUNT
-    -- ========================================================
     COALESCE(SUM(fees.runt_amount), 0)::numeric(12,2)          AS fee_runt_amount,
     COALESCE(SUM(fees.runt_iva), 0)::numeric(12,2)             AS fee_runt_iva,
-    MAX(fees.runt_iva_percentage)::numeric(5,2)                AS fee_runt_iva_percentage,  -- 👈 NUEVO
+    MAX(fees.runt_iva_percentage)::numeric(5,2)                AS fee_runt_iva_percentage,
 
-    -- ========================================================
     -- ANSV
-    -- ========================================================
     COALESCE(SUM(fees.ansv_amount), 0)::numeric(12,2)          AS fee_ansv_amount,
     COALESCE(SUM(fees.ansv_iva), 0)::numeric(12,2)             AS fee_ansv_iva,
-    MAX(fees.ansv_iva_percentage)::numeric(5,2)                AS fee_ansv_iva_percentage,  -- 👈 NUEVO
+    MAX(fees.ansv_iva_percentage)::numeric(5,2)                AS fee_ansv_iva_percentage,
 
-    -- ========================================================
     -- TOTALES DE LA CABECERA
-    -- ========================================================
     COALESCE(SUM(ps.fees_subtotal), 0)::numeric(12,2)          AS fees_subtotal,
     COALESCE(SUM(ps.fees_iva_total), 0)::numeric(12,2)         AS fees_iva_total,
     COALESCE(SUM(ps.subtotal), 0)::numeric(12,2)               AS subtotal,
     COALESCE(SUM(ps.iva_total), 0)::numeric(12,2)              AS iva_total,
     COALESCE(SUM(ps.total), 0)::numeric(12,2)                  AS total,
 
-    COUNT(*)::integer                                           AS num_ordenes
+    COUNT(DISTINCT eo.id)::integer                             AS num_ordenes
 
-FROM public.entry_order_price_snapshot ps
+FROM public.entry_orders eo
 
-JOIN public.entry_orders eo
-    ON eo.id = ps.entry_order_id
-   AND eo.tenant_id = ps.tenant_id
+LEFT JOIN public.entry_order_price_snapshot ps
+    ON ps.entry_order_id = eo.id
+   AND ps.tenant_id = eo.tenant_id
 
 LEFT JOIN LATERAL (
     SELECT
@@ -90,35 +77,33 @@ LEFT JOIN LATERAL (
 WHERE eo.deleted_at IS NULL
   AND eo.estado_orden = 'finalizada'::public.order_status_enum
   AND (eo.es_reinspeccion = false OR eo.es_reinspeccion IS NULL)
-  AND (ps.created_at AT TIME ZONE 'America/Bogota')::date < (
+  AND (eo.created_at AT TIME ZONE 'America/Bogota')::date < (
         CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota'
       )::date
 
 GROUP BY
-    (ps.created_at AT TIME ZONE 'America/Bogota')::date,
-    ps.tenant_id,
+    (eo.created_at AT TIME ZONE 'America/Bogota')::date,
+    eo.tenant_id,
     eo.service_type,
     eo.vehiculo_tipo_snapshot,
-    eo.vehiculo_tipo_servicio_snapshot;   -- 👈 NUEVO: público/particular
+    eo.vehiculo_tipo_servicio_snapshot;
 
--- ============================================================
--- Índice único (para REFRESH CONCURRENTLY)
--- ============================================================
-CREATE UNIQUE INDEX idx_mv_reportes_desglose_precio
+-- Permisos
+REVOKE SELECT ON public.mv_reportes_desglose_precio
+FROM public, anon, authenticated;
+
+-- Índice único (necesario si luego usas REFRESH MATERIALIZED VIEW CONCURRENTLY)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_reportes_desglose_precio_unique
 ON public.mv_reportes_desglose_precio (
     fecha,
     tenant_id,
     service_type,
     vehiculo_tipo_snapshot,
-    vehiculo_tipo_servicio_snapshot   -- 👈 NUEVO: debe ir en el índice único
+    vehiculo_tipo_servicio_snapshot
 );
 
--- ============================================================
--- Primer refresco
--- ============================================================
-REFRESH MATERIALIZED VIEW public.mv_reportes_desglose_precio;
+-- Índice de consulta por tenant y fecha
+CREATE INDEX IF NOT EXISTS idx_mv_desglose_tenant_fecha
+ON public.mv_reportes_desglose_precio (tenant_id, fecha DESC);
 
--- ============================================================
--- Permisos (recomendado, alineado con el patrón anterior)
--- ============================================================
-REVOKE SELECT ON public.mv_reportes_desglose_precio FROM public, anon, authenticated;
+REFRESH MATERIALIZED VIEW public.mv_reportes_desglose_precio;

@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  ServiceType,
-} from "@/lib/zod-schemas/order-schema";
+import { ServiceType } from "@/lib/zod-schemas/order-schema";
 
 import {
   AlertTriangle,
@@ -18,7 +16,13 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { Dispatch, ReactNode, SetStateAction, useContext, useState } from "react";
+import {
+  Dispatch,
+  ReactNode,
+  SetStateAction,
+  useContext,
+  useState,
+} from "react";
 
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,18 +39,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-
-
 import { fetchDataWithPlaca } from "@/lib/client-actions/fetch_data_with_placa";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import RuntScraperModal from "../RuntScraperModal";
-import { initialOrderFormData, SimpleOrderFormData } from "./NewSimpleEntryOrderComponent";
+import {
+  initialOrderFormData,
+  SimpleOrderFormData,
+} from "./NewSimpleEntryOrderComponent";
 import { PermissionsContext } from "@/contexts/PermissionsLoaderContext";
 import { CameraCapture } from "../CameraCapture";
 import RuntScraperModalFirefox from "./RuntScraperModalFirefox";
-
-
 
 interface ServiceOption {
   id: ServiceType;
@@ -99,12 +102,12 @@ type SearchStatus = "idle" | "loading" | "found" | "not_found" | "error";
 export default function SimplePlacaSelectionSection({
   setFormData,
   formData,
-   cameraResetKey,
+  cameraResetKey,
 }: SimplePlacaSelectionSectionProps) {
+  const PermissionsContextReceived = useContext(PermissionsContext);
 
-const PermissionsContextReceived = useContext(PermissionsContext);
-
-    const tenant_id = PermissionsContextReceived?.PermissionsContextValue.tenantObject?.id ?? "";
+  const tenant_id =
+    PermissionsContextReceived?.PermissionsContextValue.tenantObject?.id ?? "";
   const user_id =
     PermissionsContextReceived?.PermissionsContextValue.user.id ?? "";
 
@@ -116,47 +119,35 @@ const PermissionsContextReceived = useContext(PermissionsContext);
   const [message, setMessage] = useState("");
   const [isNewVehicle, setIsNewVehicle] = useState<boolean | null>(null);
 
+  // SERVICE TYPE
+  const handleServiceTypeChange = (type: string) => {
+    // 1. Definimos los servicios que NO permiten reinspección
+    const serviciosSinReinspeccion = [
+      "preventiva_viajero",
+      "peritaje",
+      "prueba_gases",
+    ];
 
+    // 2. Evaluamos si el servicio seleccionado está en esa lista
+    const apagarReinspeccion = serviciosSinReinspeccion.includes(type);
 
+    setFormData((prev) => ({
+      ...prev, // Mantenemos todo lo que el usuario ya había escrito (como la placa)
+      service_type: type, // Cambiamos el tipo de servicio
 
-// SERVICE TYPE
-const handleServiceTypeChange = (type: string) => {
-  // 1. Definimos los servicios que NO permiten reinspección
-  const serviciosSinReinspeccion = ["preventiva_viajero", "peritaje", "prueba_gases"];
-  
-  // 2. Evaluamos si el servicio seleccionado está en esa lista
-  const apagarReinspeccion = serviciosSinReinspeccion.includes(type);
+      // 3. Lógica de reinspección:
+      // Si el nuevo servicio está en la lista negra, lo apagamos (false).
+      // Si no (es RTM o Preventiva), mantenemos lo que ya estaba (prev.es_reinspeccion)
+      es_reinspeccion: apagarReinspeccion ? false : prev.es_reinspeccion,
+    }));
+  };
 
-  setFormData((prev) => ({
-    ...prev, // Mantenemos todo lo que el usuario ya había escrito (como la placa)
-    service_type: type, // Cambiamos el tipo de servicio
-    
-    // 3. Lógica de reinspección:
-    // Si el nuevo servicio está en la lista negra, lo apagamos (false).
-    // Si no (es RTM o Preventiva), mantenemos lo que ya estaba (prev.es_reinspeccion)
-    es_reinspeccion: apagarReinspeccion ? false : prev.es_reinspeccion, 
-  }));
-};
-
-
-
-
-
-const handleReinspeccionChange = (checked: boolean) => {
+  const handleReinspeccionChange = (checked: boolean) => {
     setFormData((prev) => ({
       ...prev, // Mantiene el servicio seleccionado (Preventiva, RTM, etc.)
       es_reinspeccion: checked, // Solo cambia el estado del check
     }));
-};
-
-
-
-
-
-
-
-
-
+  };
 
   // ABRIR DIALOG
   const handleOpenChange = (open: boolean) => {
@@ -169,20 +160,6 @@ const handleReinspeccionChange = (checked: boolean) => {
     }
   };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   // BUSCAR PLACA
 
   const handleBuscarPlaca = async () => {
@@ -190,13 +167,11 @@ const handleReinspeccionChange = (checked: boolean) => {
 
     if (!placaLimpia) return;
 
-   
     setSearchStatus("loading");
     setMessage("");
 
     if (!formData.es_reinspeccion && formData.service_type === "RTM") {
       try {
-        
         // Inicializamos el cliente de Supabase del lado del navegador
         const supabaseBrowser = createSupabaseBrowserClient();
 
@@ -258,7 +233,6 @@ const handleReinspeccionChange = (checked: boolean) => {
           },
         );
 
-
         // Si hubo un error de red o de permisos (ej. error 403 o de sintaxis)
         if (rpcError) {
           console.error("Error en RPC de Supabase:", rpcError);
@@ -295,7 +269,7 @@ const handleReinspeccionChange = (checked: boolean) => {
             es_reinspeccion: true,
             service_type: "preventiva",
           }));
-          
+
           return;
         }
 
@@ -304,8 +278,6 @@ const handleReinspeccionChange = (checked: boolean) => {
           ...prev,
           id_reprobado: rpcData[0].id_reprobado,
         }));
-
-
       } catch (err) {
         console.error("Error inesperado en el cliente:", err);
         setSearchStatus("error");
@@ -328,8 +300,6 @@ const handleReinspeccionChange = (checked: boolean) => {
           },
         );
 
-       
-
         // Si hubo un error de red o de permisos (ej. error 403 o de sintaxis)
         if (rpcError) {
           console.error("Error en RPC de Supabase:", rpcError);
@@ -369,17 +339,13 @@ const handleReinspeccionChange = (checked: boolean) => {
           return;
         }
 
-        console.log("ESTE ES EL ID_REPROBADO: ", rpcData[0].id_reprobado)
+        console.log("ESTE ES EL ID_REPROBADO: ", rpcData[0].id_reprobado);
 
         // Si Postgres dio luz verde, inyectamos el 'id_reprobado' en el estado
         setFormData((prev) => ({
-          
           ...prev,
           id_reprobado: rpcData[0].id_reprobado,
         }));
-
-
-
       } catch (err) {
         console.error("Error inesperado en el cliente:", err);
         setSearchStatus("error");
@@ -402,11 +368,6 @@ const handleReinspeccionChange = (checked: boolean) => {
         return;
       }
 
-
-    
-
-    
-
       if (found) {
         setIsNewVehicle(false);
         setSearchStatus("found");
@@ -417,7 +378,7 @@ const handleReinspeccionChange = (checked: boolean) => {
             ...prev,
             informacion_buscada: true,
             tenant_id: tenant_id,
-          funcionario_id: user_id,
+            funcionario_id: user_id,
             // 🚗 SECCIÓN: VEHÍCULO
             vehicle: {
               ...prev.vehicle,
@@ -448,7 +409,7 @@ const handleReinspeccionChange = (checked: boolean) => {
               marca: data?.vehicle?.marca ?? prev.vehicle?.marca ?? "",
               modelo:
                 data?.vehicle?.modelo.toString() ?? prev.vehicle?.modelo ?? "",
-              
+
               tipo_servicio_vehiculo:
                 data?.vehicle?.tipo_servicio_vehiculo ??
                 prev.vehicle?.tipo_servicio_vehiculo ??
@@ -458,11 +419,9 @@ const handleReinspeccionChange = (checked: boolean) => {
                 prev.vehicle?.tipo_vehiculo ??
                 "",
             },
-
           };
         });
       } else {
-        
         setIsNewVehicle(true);
         setSearchStatus("not_found");
         setMessage(
@@ -478,7 +437,6 @@ const handleReinspeccionChange = (checked: boolean) => {
           service_type: prev.service_type,
           es_reinspeccion: prev.es_reinspeccion,
 
-        
           vehicle: {
             ...initialOrderFormData.vehicle,
             placa: placaLimpia,
@@ -492,17 +450,6 @@ const handleReinspeccionChange = (checked: boolean) => {
     }
   };
 
-
-
-
-
-
-
-
-
-
-  
-
   // ACEPTAR
   const handleAccept = () => {
     setDialogOpen(false);
@@ -511,9 +458,7 @@ const handleReinspeccionChange = (checked: boolean) => {
   };
 
   return (
-    <fieldset
-    
-    >
+    <fieldset>
       <div className="border-t pt-6">
         <legend className="text-xs font-bold uppercase text-muted-foreground tracking-widest my-5">
           1. Datos del Servicio
@@ -522,9 +467,7 @@ const handleReinspeccionChange = (checked: boolean) => {
         <div className="p-6 space-y-8">
           {/* HEADER */}
           <div className="flex items-center gap-4">
-            <div
-              
-            >
+            <div>
               <FileCheck className="h-7 w-7" />
             </div>
 
@@ -535,7 +478,6 @@ const handleReinspeccionChange = (checked: boolean) => {
 
               <p className="text-sm text-muted-foreground font-mono mt-1 flex items-center gap-2">
                 <Hash className="h-3.5 w-3.5" />
-
                 Selecciona una plantilla
               </p>
             </div>
@@ -629,8 +571,8 @@ const handleReinspeccionChange = (checked: boolean) => {
 
                     <Checkbox
                       disabled={
-                        formData.service_type !== "RTM" && 
-                        formData.service_type !== "preventiva" && 
+                        formData.service_type !== "RTM" &&
+                        formData.service_type !== "preventiva" &&
                         tipo.id === "reinspeccion"
                       }
                       checked={
@@ -660,13 +602,13 @@ const handleReinspeccionChange = (checked: boolean) => {
           </div>
 
           {/* AQUÍ VA EL NUEVO COMPONENTE DE CÁMARA */}
-              <div className="md:col-span-12 mb-2">
-  <CameraCapture 
-  key={cameraResetKey}
-    formData={formData} 
-    setFormData={setFormData} 
-  />
-</div>
+          <div className="md:col-span-12 mb-2">
+            <CameraCapture
+              key={cameraResetKey}
+              formData={formData}
+              setFormData={setFormData}
+            />
+          </div>
 
           {/* PLACA */}
           <div className="space-y-3">
@@ -733,8 +675,6 @@ const handleReinspeccionChange = (checked: boolean) => {
                           autoFocus
                         />
                       </div>
-
-                       
 
                       {/* BOTÓN BUSCAR */}
                       <Button
@@ -828,13 +768,15 @@ const handleReinspeccionChange = (checked: boolean) => {
                 </Dialog>
               </div>
 
-              {/* RUNT */}
+              {/* RUNT 
               <div className="md:col-span-4">
                 <RuntScraperModalFirefox
                   formData={formData}
                   setFormData={setFormData}
                 />
               </div>
+              
+              */}
             </div>
             {/* ESTADO PLACA */}
             {/* Indicador de placa seleccionada */}

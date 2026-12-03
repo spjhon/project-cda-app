@@ -209,7 +209,7 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
     const channel = supabaseBrowser
       .channel(`realtime-tenant-${tenantId}`)
       
-      // --------------------------------------------------------
+   // --------------------------------------------------------
       // 1. Escuchar cambios en las órdenes de entrada
       // --------------------------------------------------------
       .on(
@@ -222,18 +222,34 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
         },
         (payload) => {
           console.log("🔔 Cambio en entry_orders:", payload);
-          
+
           // Actualizamos la tabla principal
           queryClient.invalidateQueries({ queryKey: ["entry_orders", "list"] });
-          
+
           // Como cambió una orden, los créditos también pudieron haber cambiado
           queryClient.invalidateQueries({ queryKey: ["tenant-credits"] });
-          
+
           // Actualizamos la lista de órdenes pendientes de días anteriores
           queryClient.invalidateQueries({ queryKey: ["pending-previous-day-orders"] });
+
+          // 👇 NUEVO: Si una orden se finalizó (o se modificó/eliminó estando finalizada),
+          // invalidamos el reporte de desglose de precios (y el total del día para el cierre)
+          const newOrder = payload.new as { estado_orden?: string } | null;
+          const oldOrder = payload.old as { estado_orden?: string } | null;
+
+          if (
+            newOrder?.estado_orden === "finalizada" ||
+            oldOrder?.estado_orden === "finalizada"
+          ) {
+            queryClient.invalidateQueries({
+              queryKey: ["admin_reportes_desglose_precio", tenantId],
+            });
+            queryClient.invalidateQueries({
+              queryKey: ["daily-system-total", tenantId],
+            });
+          }
         },
       )
-
       // --------------------------------------------------------
       // 2. Escuchar cambios manuales en los créditos del CDA
       // --------------------------------------------------------

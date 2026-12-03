@@ -37,6 +37,11 @@ import { Database } from "../../../../supabase/types/database.types";
 import { GenericConfirmDialog } from "@/components/feedbackDialogs/GenericConfirmDialog";
 import { useCancelCashClosure } from "@/lib/client-actions/useCancelCashClosure ";
 
+
+
+// ============================================================
+// FUNCION PARA CONVERTIR PNG TO JPG Y QUE QUEDE MAS LIVIANA
+// ============================================================
 const convertToCompressedJpeg = (file: File): Promise<File> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -89,104 +94,13 @@ const convertToCompressedJpeg = (file: File): Promise<File> => {
   });
 };
 
-type CashClosureRow = Database["public"]["Tables"]["cash_closures"]["Row"];
-type ServiceType = Database["public"]["Enums"]["service_type_enum"];
 
-interface CierreCajaComponentProps {
-  cashClosureQuery: UseQueryResult<CashClosureRow | null, Error>;
-  initialJasperUrl: string | null;
-  initialAccountingUrl: string | null;
-  fecha: string;
-  onFechaChange: (fecha: string) => void;
-  serviceType: ServiceType;
-  onServiceTypeChange: (service: ServiceType) => void;
-}
 
-export default function CierreCajaComponent({
-  cashClosureQuery,
-  initialJasperUrl,
-  initialAccountingUrl,
-  fecha,
-  onFechaChange,
-  serviceType,
-}: CierreCajaComponentProps) {
-  const permissionsContext = useContext(PermissionsContext);
-  const createClosure = useCreateCashClosure();
-  const cancelClosure = useCancelCashClosure();
 
-  const nameStaff = permissionsContext?.PermissionsContextValue.user.name;
-  const typeDocumentStaff =
-    permissionsContext?.PermissionsContextValue.user.document_type;
-  const numberDocumentStaff =
-    permissionsContext?.PermissionsContextValue.user.document_number;
-  const tenant_id =
-    permissionsContext?.PermissionsContextValue.tenantObject?.id;
-
-  const existingClosure = cashClosureQuery.data;
-
-  // Estados locales: undefined indica que el usuario aún no ha editado ese campo
-  // y debe reflejar lo que venga desde el padre sin desmontar el componente
-  const [editedEfectivo, setEditedEfectivo] = useState<string | undefined>(
-    undefined,
-  );
-  const [editedTarjetas, setEditedTarjetas] = useState<string | undefined>(
-    undefined,
-  );
-  const [editedCredito, setEditedCredito] = useState<string | undefined>(
-    undefined,
-  );
-  const [editedNotas, setEditedNotas] = useState<string | undefined>(undefined);
-  const [editedJasperImage, setEditedJasperImage] = useState<
-    File | string | null | undefined
-  >(undefined);
-  const [editedAccountingImage, setEditedAccountingImage] = useState<
-    File | string | null | undefined
-  >(undefined);
-
-  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
-  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
-
-  // Valores efectivos sincronizados
-  const efectivo =
-    editedEfectivo ??
-    (existingClosure ? String(existingClosure.cash_amount) : "");
-  const tarjetas =
-    editedTarjetas ??
-    (existingClosure ? String(existingClosure.card_amount) : "");
-  const credito =
-    editedCredito ??
-    (existingClosure ? String(existingClosure.credit_amount) : "");
-  const notas = editedNotas ?? existingClosure?.notes ?? "";
-  const jasperImage =
-    editedJasperImage !== undefined ? editedJasperImage : initialJasperUrl;
-  const accountingImage =
-    editedAccountingImage !== undefined
-      ? editedAccountingImage
-      : initialAccountingUrl;
-
-  const [isErrorDialogOpen, setIsErrorDialogOpen] = useState(false);
-  const [errorsList, setErrorsList] = useState<string[] | string | null>(null);
-  const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
-  const [successMessages, setSuccessMessages] = useState<string[] | null>(null);
-
-  const {
-    data: totalSistema = 0,
-    isLoading: isLoadingSystemTotal,
-    isFetching: isFetchingSystemTotal,
-    isError: isErrorSystemTotal,
-    error: systemTotalError,
-    refetch: refetchSystemTotal,
-  } = useDailySystemTotal({
-    tenantId: tenant_id,
-    fecha,
-  });
-
-  const totalUsuario =
-    Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
-
-  const totalCuadra = totalUsuario === totalSistema;
-
-  const handlePasteImage = async (
+// ============================================================
+// FUNCION SEPARA LA IMAGEN DEL CLIPBOARD CUANDO SE HACE CTRL + V SOBRE EL ELEMENTO EN FUCUS
+// ============================================================
+const handlePasteImage = async (
     e: React.ClipboardEvent<HTMLDivElement>,
     setImage: (img: File | string | null | undefined) => void,
   ) => {
@@ -213,25 +127,120 @@ export default function CierreCajaComponent({
 
 
 
+
+
+
+// ============================================================
+// TYPES DEL COMPONENTE
+// ============================================================
+type CashClosureRow = Database["public"]["Tables"]["cash_closures"]["Row"];
+type ServiceType = Database["public"]["Enums"]["service_type_enum"];
+
+interface CierreCajaComponentProps {
+  cashClosureQuery: UseQueryResult<CashClosureRow | null, Error>;
+  initialJasperUrl: string | null;
+  initialAccountingUrl: string | null;
+  fecha: string;
+  onFechaChange: (fecha: string) => void;
+  serviceType: ServiceType;
+  onServiceTypeChange: (service: ServiceType) => void;
+}
+
+
+
+
+
+// ============================================================
+// COMPONNETE PARA EL REGISTRO DE CIERRE DE CAJA DE RTM
+// ============================================================
+export default function CierreCajaComponent({
+  cashClosureQuery,
+  initialJasperUrl,
+  initialAccountingUrl,
+  fecha,
+  onFechaChange,
+  serviceType,
+}: CierreCajaComponentProps) {
+
+  
+  //Declaracion de los hooks de las mutaciones
+  const createClosure = useCreateCashClosure();
+  const cancelClosure = useCancelCashClosure();
+
+ //Context con los permisos del usuario
+  const permissionsContext = useContext(PermissionsContext);
+  const nameStaff = permissionsContext?.PermissionsContextValue.user.name;
+  const typeDocumentStaff = permissionsContext?.PermissionsContextValue.user.document_type;
+  const numberDocumentStaff = permissionsContext?.PermissionsContextValue.user.document_number;
+  const tenant_id = permissionsContext?.PermissionsContextValue.tenantObject?.id;
+
+  //Pregunta si llega datos desde el padre
+  const existingClosure = cashClosureQuery.data;
+
+  // Estados locales: undefined indica que el usuario aún no ha editado ese campo
+  // y debe reflejar lo que venga desde el padre sin desmontar el componente
+  const [editedEfectivo, setEditedEfectivo] = useState<string | undefined>(undefined);
+  const [editedTarjetas, setEditedTarjetas] = useState<string | undefined>(undefined);
+  const [editedCredito, setEditedCredito] = useState<string | undefined>(undefined);
+  const [editedNotas, setEditedNotas] = useState<string | undefined>(undefined);
+  const [editedJasperImage, setEditedJasperImage] = useState<File | string | null | undefined>(undefined);
+  const [editedAccountingImage, setEditedAccountingImage] = useState<File | string | null | undefined>(undefined);
+
+  
+
+  // Valores efectivos sincronizados
+  const efectivo = editedEfectivo ?? (existingClosure ? String(existingClosure.cash_amount) : "");
+  const tarjetas = editedTarjetas ?? (existingClosure ? String(existingClosure.card_amount) : "");
+  const credito = editedCredito ?? (existingClosure ? String(existingClosure.credit_amount) : "");
+  const notas = editedNotas ?? existingClosure?.notes ?? "";
+  const jasperImage = editedJasperImage !== undefined ? editedJasperImage : initialJasperUrl;
+  const accountingImage = editedAccountingImage !== undefined ? editedAccountingImage : initialAccountingUrl;
+
+  //Estados para el manejo de los dialog
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
+  const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
+  const [isErrorDialogOpen, setIsErrorDialogOpen] = useState(false);
+  const [errorsList, setErrorsList] = useState<string[] | string | null>(null);
+  const [successMessages, setSuccessMessages] = useState<string[] | null>(null);
+
+
+
+  //Llamado a lo recaudado por el sistema en sus ordenes de entrada
+  const {
+    data: totalSistema = 0,
+    isLoading: isLoadingSystemTotal,
+    isFetching: isFetchingSystemTotal,
+    isError: isErrorSystemTotal,
+    error: systemTotalError,
+    refetch: refetchSystemTotal,
+  } = useDailySystemTotal({
+    tenantId: tenant_id,
+    fecha,
+  });
+
+  //Este dato se recalcula en cada re render
+  const totalUsuario = Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+  const totalCuadra = totalUsuario === totalSistema;
+
+  
+
+
+
+  // ============================================================
+  // HANDLER QUE ABRE EL DIALOGO DE CONFIRMACION DESPUES DE LAS VALIDACIONES
+  // ============================================================
   const handleOpenConfirmModal = () => {
     setErrorsList(null);
 
+    //Se buscan errores con la informacion a mandar y si hay errores se activa el dialogo de error
     const contextErrors: string[] = [];
     if (!tenant_id) contextErrors.push("Falta el tenant_id del usuario.");
-    if (!nameStaff)
-      contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
-    if (!typeDocumentStaff)
-      contextErrors.push("Falta el tipo de documento del usuario.");
-    if (!numberDocumentStaff)
-      contextErrors.push("Falta el número de documento del usuario.");
-    if (!jasperImage)
-      contextErrors.push(
-        "Debes adjuntar el comprobante de la entidad recaudadora.",
-      );
-    if (!accountingImage)
-      contextErrors.push(
-        "Debes adjuntar el comprobante del software contable (Siigo).",
-      );
+    if (!nameStaff) contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
+    if (!typeDocumentStaff) contextErrors.push("Falta el tipo de documento del usuario.");
+    if (!numberDocumentStaff) contextErrors.push("Falta el número de documento del usuario.");
+    if (!jasperImage) contextErrors.push("Debes adjuntar el comprobante de la entidad recaudadora.");
+    if (!accountingImage) contextErrors.push("Debes adjuntar el comprobante del software contable (Siigo).");
     if (!fecha) contextErrors.push("Falta la fecha del cierre.");
 
     if (contextErrors.length > 0) {
@@ -240,9 +249,10 @@ export default function CierreCajaComponent({
       return;
     }
 
-    const totalRegistered =
-      Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
-
+    //Por seguridad volvemos a calcular lo registrado por el usuario
+    const totalRegistered = Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+    
+    //Hacemos la validacino de la info a travez de un schema zod y tambien la transformacion de los strings a numeros
     const validation = cashClosureSchema.safeParse({
       tenant_id: tenant_id!,
       service_type: serviceType,
@@ -267,6 +277,7 @@ export default function CierreCajaComponent({
       return;
     }
 
+    //Si todo salio bien con las validacones activamos el cuadro de dialogo que va a su vez a generar la mutacion
     setIsConfirmDialogOpen(true);
   };
 
@@ -276,26 +287,20 @@ export default function CierreCajaComponent({
 
 
 
-
+  // ============================================================
+  // HANDLER QUE CONFIRMA EL ENVIO DE LA INFORMACION PARA LA MUTACION DE INSERCION
+  // ============================================================
   const handleConfirmClosure = async () => {
     setErrorsList(null);
 
+    //Por seguridad hacemos las mismas validaciones que antes
     const contextErrors: string[] = [];
     if (!tenant_id) contextErrors.push("Falta el tenant_id del usuario.");
-    if (!nameStaff)
-      contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
-    if (!typeDocumentStaff)
-      contextErrors.push("Falta el tipo de documento del usuario.");
-    if (!numberDocumentStaff)
-      contextErrors.push("Falta el número de documento del usuario.");
-    if (!jasperImage)
-      contextErrors.push(
-        "Debes adjuntar el comprobante de la entidad recaudadora.",
-      );
-    if (!accountingImage)
-      contextErrors.push(
-        "Debes adjuntar el comprobante del software contable (Siigo).",
-      );
+    if (!nameStaff) contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
+    if (!typeDocumentStaff) contextErrors.push("Falta el tipo de documento del usuario.");
+    if (!numberDocumentStaff) contextErrors.push("Falta el número de documento del usuario.");
+    if (!jasperImage) contextErrors.push("Debes adjuntar el comprobante de la entidad recaudadora.");
+    if (!accountingImage) contextErrors.push("Debes adjuntar el comprobante del software contable (Siigo).");
     if (!fecha) contextErrors.push("Falta la fecha del cierre.");
 
     if (contextErrors.length > 0) {
@@ -304,9 +309,9 @@ export default function CierreCajaComponent({
       return;
     }
 
-    const totalRegistered =
-      Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+    const totalRegistered = Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
 
+    //Preparacion del payload para el envio a la mutacion
     const payloadForValidation = {
       tenant_id: tenant_id!,
       service_type: serviceType,
@@ -325,8 +330,10 @@ export default function CierreCajaComponent({
       accounting_screenshot_path: "pending",
     };
 
+    //Validazion por medio de zod para el schema creado listo para enviar a la mutacion
     const validation = cashClosureSchema.safeParse(payloadForValidation);
 
+    //Si la validacion falla, se muestra el mensaje de error
     if (!validation.success) {
       const zodErrors = validation.error.issues.map((issue) => issue.message);
       setErrorsList(zodErrors);
@@ -334,16 +341,21 @@ export default function CierreCajaComponent({
       return;
     }
 
+    //Creacion del cliente de supabase y la declaracion del nombre del bucket para las imagenes
     const supabase = createSupabaseBrowserClient();
     const bucket = "cash-closure-evidence";
 
+    //Las imagenes ya estan comprimidas en este punto, primero miramos si ya existe la info desde el padre, sino se deja el path vacio para crear mas adelante
     let jasperPath = existingClosure?.jasper_screenshot_path ?? "";
     let accountingPath = existingClosure?.accounting_screenshot_path ?? "";
     let jasperUploaded = false;
     let accountingUploaded = false;
     const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
 
+    //Subida de las imagenes a los buckets antes de enviar el resto de info a travez de la mutacion
     try {
+
+      //Subida de la primera imagen
       if (jasperImage instanceof File) {
         jasperPath = `${tenant_id}/${fecha}-EvidenciaRecaudo-${uniqueId}.jpg`;
         const { error: jasperUploadError } = await supabase.storage
@@ -354,14 +366,12 @@ export default function CierreCajaComponent({
           });
 
         if (jasperUploadError) {
-          throw new Error(
-            "No se pudo subir la evidencia de recaudo: " +
-              jasperUploadError.message,
-          );
+          throw new Error("No se pudo subir la evidencia de recaudo: " + jasperUploadError.message,);
         }
         jasperUploaded = true;
       }
 
+      //Subida de la segunda imagen
       if (accountingImage instanceof File) {
         accountingPath = `${tenant_id}/${fecha}-EvidenciaFacturacion-${uniqueId}.jpg`;
         const { error: accountingUploadError } = await supabase.storage
@@ -372,20 +382,19 @@ export default function CierreCajaComponent({
           });
 
         if (accountingUploadError) {
-          throw new Error(
-            "No se pudo subir la evidencia de facturación: " +
-              accountingUploadError.message,
-          );
+          throw new Error("No se pudo subir la evidencia de facturación: " + accountingUploadError.message);
         }
         accountingUploaded = true;
       }
 
+      //Adjuntamos al payload los paths nuevos
       const finalPayload = {
         ...validation.data,
         jasper_screenshot_path: jasperPath,
         accounting_screenshot_path: accountingPath,
       };
 
+      //Si todo salio bien con las imagenes, mandamos el payload a la mutacion
       await createClosure.mutateAsync(finalPayload);
       setIsConfirmDialogOpen(false);
 

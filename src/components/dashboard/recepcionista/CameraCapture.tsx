@@ -295,7 +295,7 @@ export function CameraCapture({ formData, setFormData }: CameraCaptureProps) {
           ...prev,
           tenant_id: tenant_id,
           funcionario_id: user_id,
-          informacion_buscada: true, // Marcamos que la búsqueda fue exitosa
+          //informacion_buscada: true, // Marcamos que la búsqueda fue exitosa
           vehicle: {
             ...prev.vehicle,
             placa: placaLimpia,
@@ -375,33 +375,33 @@ export function CameraCapture({ formData, setFormData }: CameraCaptureProps) {
 
           {/* BOTONES DE ACCIÓN POST-CAPTURA */}
           <div className="flex flex-col sm:flex-row gap-2 w-full">
-            <Button
-              variant="outline"
-              onClick={() => setPhoto(null)}
-              disabled={isExtracting}
-              className="flex-1"
-            >
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Tomar otra
-            </Button>
+           <Button
+  variant="outline"
+  onClick={() => setPhoto(null)}
+  disabled={isExtracting}
+  className="w-full h-16 gap-3 text-lg font-bold transition-all active:scale-95 cursor-pointer"
+>
+  <RefreshCw className="mr-2 h-4 w-4" />
+  Tomar otra
+</Button>
 
-            <Button 
-              onClick={handleExtractData} 
-              disabled={isExtracting}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              {isExtracting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Extrayendo...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Extraer Datos (IA)
-                </>
-              )}
-            </Button>
+          <Button 
+  onClick={handleExtractData} 
+  disabled={isExtracting}
+  className="w-full h-16 gap-3 bg-blue-600 hover:bg-blue-700 text-white text-lg font-bold transition-all active:scale-95 cursor-pointer"
+>
+  {isExtracting ? (
+    <>
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      Extrayendo...
+    </>
+  ) : (
+    <>
+      <Sparkles className="mr-2 h-4 w-4" />
+      Extraer Datos (IA)
+    </>
+  )}
+</Button>
           </div>
 
           {/* MOSTRAR ERROR DE LA IA SI FALLA */}

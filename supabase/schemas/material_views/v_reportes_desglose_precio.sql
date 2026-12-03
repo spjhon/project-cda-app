@@ -1,20 +1,22 @@
 -- ============================================================
--- 1. ÍNDICES DE RENDIMIENTO (para que "hoy" vuele con 70+ tenants)
+-- MIGRACIÓN 2: Recrear v_reportes_desglose_precio
 -- ============================================================
-CREATE INDEX IF NOT EXISTS idx_price_snapshot_tenant_created_at
-ON public.entry_order_price_snapshot (tenant_id, created_at DESC);
+
+-- 1. DROP
+DROP VIEW IF EXISTS public.v_reportes_desglose_precio;
+
+-- 2. ÍNDICES DE RENDIMIENTO (para que "hoy" vuele con 70+ tenants)
+CREATE INDEX IF NOT EXISTS idx_entry_orders_tenant_created_at
+ON public.entry_orders (tenant_id, created_at DESC)
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_price_snapshot_tenant_order_id
+ON public.entry_order_price_snapshot (tenant_id, entry_order_id);
 
 CREATE INDEX IF NOT EXISTS idx_fee_snapshot_tenant_price_id
 ON public.entry_order_fee_snapshot (tenant_id, entry_order_price_snapshot_id);
 
-CREATE INDEX IF NOT EXISTS idx_mv_desglose_tenant_fecha
-ON public.mv_reportes_desglose_precio (tenant_id, fecha DESC);
-
--- ============================================================
--- 2. VISTA UNIFICADA (Histórico hasta ayer + Hoy en tiempo real)
--- ============================================================
-DROP VIEW IF EXISTS public.v_reportes_desglose_precio;
-
+-- 3. CREATE VIEW (Histórico hasta ayer + Hoy en tiempo real)
 CREATE VIEW public.v_reportes_desglose_precio AS
 -- PARTE A: Histórico precalculado (hasta ayer)
 SELECT
@@ -50,8 +52,8 @@ UNION ALL
 
 -- PARTE B: Día de hoy en tiempo real (hora Colombia)
 SELECT
-    (ps.created_at AT TIME ZONE 'America/Bogota')::date AS fecha,
-    ps.tenant_id,
+    (eo.created_at AT TIME ZONE 'America/Bogota')::date AS fecha,
+    eo.tenant_id,
     eo.service_type,
     eo.vehiculo_tipo_snapshot,
     eo.vehiculo_tipo_servicio_snapshot,
@@ -88,13 +90,13 @@ SELECT
     COALESCE(SUM(ps.iva_total), 0)::numeric(12,2)              AS iva_total,
     COALESCE(SUM(ps.total), 0)::numeric(12,2)                  AS total,
 
-    COUNT(*)::integer                                          AS num_ordenes
+    COUNT(DISTINCT eo.id)::integer                             AS num_ordenes
 
-FROM public.entry_order_price_snapshot ps
+FROM public.entry_orders eo
 
-JOIN public.entry_orders eo
-    ON eo.id = ps.entry_order_id
-   AND eo.tenant_id = ps.tenant_id
+LEFT JOIN public.entry_order_price_snapshot ps
+    ON ps.entry_order_id = eo.id
+   AND ps.tenant_id = eo.tenant_id
 
 LEFT JOIN LATERAL (
     SELECT
@@ -125,19 +127,16 @@ LEFT JOIN LATERAL (
 WHERE eo.deleted_at IS NULL
   AND eo.estado_orden = 'finalizada'::public.order_status_enum
   AND (eo.es_reinspeccion = false OR eo.es_reinspeccion IS NULL)
-  AND ps.created_at >= (
-        DATE_TRUNC('day', CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')
-        AT TIME ZONE 'America/Bogota'
-      )
+  AND (eo.created_at AT TIME ZONE 'America/Bogota')::date >= (
+        CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota'
+      )::date
 
 GROUP BY
-    (ps.created_at AT TIME ZONE 'America/Bogota')::date,
-    ps.tenant_id,
+    (eo.created_at AT TIME ZONE 'America/Bogota')::date,
+    eo.tenant_id,
     eo.service_type,
     eo.vehiculo_tipo_snapshot,
     eo.vehiculo_tipo_servicio_snapshot;
 
--- ============================================================
--- 3. PERMISOS
--- ============================================================
+-- 4. PERMISOS
 REVOKE SELECT ON public.v_reportes_desglose_precio FROM public, anon, authenticated;
