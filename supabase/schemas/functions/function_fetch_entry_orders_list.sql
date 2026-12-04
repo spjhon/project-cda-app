@@ -47,6 +47,7 @@ RETURNS TABLE (
     oficina_pin CHARACTER VARYING,
     oficina_consecutivo_factura CHARACTER VARYING,
     se_compro_soat BOOLEAN,
+    oficina_comentario TEXT,
     vehicle_service_rate_id UUID,
     rate_price_snapshot NUMERIC(12, 2),
     company_nit_snapshot TEXT,
@@ -112,6 +113,12 @@ BEGIN
                 THEN old_o.se_compro_soat
                 ELSE o.se_compro_soat
             END AS se_compro_soat,
+
+            CASE
+    WHEN o.es_reinspeccion = TRUE
+    THEN old_o.oficina_comentario
+    ELSE o.oficina_comentario
+END AS oficina_comentario,
 
             -- RATE UTILIZADO
             CASE
@@ -287,3 +294,59 @@ BEGIN
         p_search_term;
 END;
 $$;
+
+-- 1. Revocar acceso público
+REVOKE EXECUTE ON FUNCTION public.fetch_entry_orders_list(
+    UUID,
+    INTEGER,
+    INTEGER,
+    TEXT,
+    public.order_status_enum,
+    DATE,
+    DATE,
+    TEXT,
+    TEXT,
+    TEXT,
+    TEXT,
+    BOOLEAN,
+    TEXT,
+    TEXT
+) FROM PUBLIC;
+
+
+-- 2. Permitir ejecución a authenticated
+GRANT EXECUTE ON FUNCTION public.fetch_entry_orders_list(
+    UUID,
+    INTEGER,
+    INTEGER,
+    TEXT,
+    public.order_status_enum,
+    DATE,
+    DATE,
+    TEXT,
+    TEXT,
+    TEXT,
+    TEXT,
+    BOOLEAN,
+    TEXT,
+    TEXT
+) TO authenticated;
+
+
+-- 3. Permitir ejecución a service_role
+GRANT EXECUTE ON FUNCTION public.fetch_entry_orders_list(
+    UUID,
+    INTEGER,
+    INTEGER,
+    TEXT,
+    public.order_status_enum,
+    DATE,
+    DATE,
+    TEXT,
+    TEXT,
+    TEXT,
+    TEXT,
+    BOOLEAN,
+    TEXT,
+    TEXT
+) TO service_role;

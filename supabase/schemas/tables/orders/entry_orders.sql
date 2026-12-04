@@ -216,6 +216,7 @@ cliente_direccion_snapshot                  TEXT,
     oficina_num_aprobacion character varying NULL,
     se_compro_soat boolean,
     resultado_revision text,
+    oficina_comentario TEXT NULL;
 
     -- 🌟 INYECTAR AQUÍ: Campos de control para el Director Técnico (ISO 17020)
     consecutivo_fur character varying,

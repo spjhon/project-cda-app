@@ -36,6 +36,7 @@ export interface OfficeFormState {
   oficina_pin: string;
   oficina_consecutivo_factura: string;
   se_compro_soat: boolean;
+  oficina_comentario: string;
 }
 
 interface OfficeOrderFormProps {
@@ -167,6 +168,7 @@ export default function OfficeOrderForm({
     oficina_pin: orden.oficina_pin || "",
     oficina_consecutivo_factura: orden.oficina_consecutivo_factura || "",
     se_compro_soat: orden.se_compro_soat || false,
+    oficina_comentario: orden.oficina_comentario || "", 
   });
 
   const [payments, setPayments] = useState<EntryOrderPaymentDetail[]>(
@@ -203,13 +205,16 @@ export default function OfficeOrderForm({
     })) ?? []),
   ];
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "number" ? (value === "" ? 0 : Number(value)) : value,
-    }));
-  };
+ const handleChange = (
+  e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+) => {
+  const { name, value, type } = e.target;
+
+  setFormData((prev) => ({
+    ...prev,
+    [name]: type === "number" ? (value === "" ? 0 : Number(value)) : value,
+  }));
+};
 
   const handleSwitchChange = (checked: boolean) => {
     setFormData((prev) => ({ ...prev, se_compro_soat: checked }));
@@ -304,7 +309,7 @@ const priceSnapshot: PriceSnapshotPayload | null = isReinspeccion
         companyId: selectedCompanyId,
         // 👇 NUEVO: desglose completo para el snapshot
         priceSnapshot,
-        tenant_name: tenant_name ?? ""
+        tenant_name: tenant_name ?? "",
       });
 
       if (error || !data) {
@@ -529,6 +534,31 @@ const priceSnapshot: PriceSnapshotPayload | null = isReinspeccion
           />
         </div>
       </div>
+
+      {/* Comentarios de oficina */}
+<div className="space-y-1.5">
+  <Label
+    htmlFor="oficina_comentario"
+    className="text-foreground text-xs font-semibold"
+  >
+    Comentarios de oficina
+  </Label>
+
+  <textarea
+    id="oficina_comentario"
+    name="oficina_comentario"
+    placeholder="Escriba aquí las observaciones o comentarios de la oficina..."
+    value={formData.oficina_comentario}
+    onChange={handleChange}
+    disabled={
+  orden.estado_orden === "finalizada" ||
+  orden.estado_orden === "anulada" ||
+  orden.es_reinspeccion
+}
+    rows={3}
+    className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+  />
+</div>
 
       {/* DOCUMENTOS */}
       {hasFullInfoModule && (

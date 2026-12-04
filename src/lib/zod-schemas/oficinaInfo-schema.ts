@@ -26,6 +26,9 @@ export const officeOrderSchema = z.object({
   se_compro_soat: z.boolean({
     message: "Debe especificar si se gestionó el SOAT",
   }),
+   oficina_comentario: z.string({
+    message: "El comentario de oficina debe ser texto",
+  }),
 })
 
 // ============================================================

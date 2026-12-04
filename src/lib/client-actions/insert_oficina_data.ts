@@ -157,6 +157,7 @@ export async function insertOficinaData({
         receiptNumber: payment.num_comprobante ?? null,
       })),
       p_price_snapshot: priceSnapshot as unknown as Json,
+      p_oficina_comentario: validatedFields.data.oficina_comentario
     },
   );
 

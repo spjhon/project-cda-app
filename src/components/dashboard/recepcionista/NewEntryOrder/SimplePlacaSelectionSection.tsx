@@ -42,14 +42,14 @@ import { Input } from "@/components/ui/input";
 import { fetchDataWithPlaca } from "@/lib/client-actions/fetch_data_with_placa";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import RuntScraperModal from "../RuntScraperModal";
+//import RuntScraperModal from "../RuntScraperModal";
 import {
   initialOrderFormData,
   SimpleOrderFormData,
 } from "./NewSimpleEntryOrderComponent";
 import { PermissionsContext } from "@/contexts/PermissionsLoaderContext";
 import { CameraCapture } from "../CameraCapture";
-import RuntScraperModalFirefox from "./RuntScraperModalFirefox";
+//import RuntScraperModalFirefox from "./RuntScraperModalFirefox";
 
 interface ServiceOption {
   id: ServiceType;

@@ -8,6 +8,7 @@ CREATE OR REPLACE FUNCTION public.update_office_order_data(
     p_pin character varying,
     p_consecutivo_factura character varying,
     p_se_compro_soat boolean,
+    p_oficina_comentario text,
     p_vehicle_service_rate_id uuid,
     p_rate_price_snapshot numeric(12, 2),
     p_company_id uuid,
@@ -236,6 +237,8 @@ BEGIN
         se_compro_soat =
             COALESCE(p_se_compro_soat, false),
 
+        oficina_comentario = p_oficina_comentario,
+
         vehicle_service_rate_id =
             p_vehicle_service_rate_id,
 
@@ -414,38 +417,42 @@ $$;
 -- por defecto. Hay que revocarlo y dar acceso explícito.
 -- ============================================================
 
--- 1. Revocar el acceso público (cierra la puerta a anon)
-REVOKE EXECUTE ON FUNCTION public.update_office_order_data(
-    uuid,                    -- p_order_id
-    character varying,       -- p_pin
-    character varying,       -- p_consecutivo_factura
-    boolean,                 -- p_se_compro_soat
-    uuid,                    -- p_vehicle_service_rate_id
-    numeric,                 -- p_rate_price_snapshot
-    uuid,                    -- p_company_id
-    jsonb,                   -- p_payments
-    jsonb                    -- p_price_snapshot
-) FROM PUBLIC;
 
--- 2. Dar acceso solo a usuarios autenticados
-GRANT EXECUTE ON FUNCTION public.update_office_order_data(
+REVOKE EXECUTE ON FUNCTION public.update_office_order_data(
     uuid,
     character varying,
     character varying,
     boolean,
+    text,
     uuid,
     numeric,
     uuid,
     jsonb,
     jsonb
+) FROM PUBLIC;
+
+-- 1. Conceder permisos de ejecución a authenticated
+GRANT EXECUTE ON FUNCTION public.update_office_order_data(
+    uuid,                  -- p_order_id
+    character varying,     -- p_pin
+    character varying,     -- p_consecutivo_factura
+    boolean,               -- p_se_compro_soat
+    text,                  -- p_oficina_comentario
+    uuid,                  -- p_vehicle_service_rate_id
+    numeric,               -- p_rate_price_snapshot
+    uuid,                  -- p_company_id
+    jsonb,                 -- p_payments
+    jsonb                  -- p_price_snapshot
 ) TO authenticated;
 
--- 3. (Opcional) Dar acceso al backend con service_role
+
+-- 2. Conceder permisos de ejecución a service_role
 GRANT EXECUTE ON FUNCTION public.update_office_order_data(
     uuid,
     character varying,
     character varying,
     boolean,
+    text,
     uuid,
     numeric,
     uuid,

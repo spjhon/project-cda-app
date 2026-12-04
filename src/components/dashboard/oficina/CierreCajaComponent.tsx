@@ -36,6 +36,7 @@ import { UseQueryResult } from "@tanstack/react-query";
 import { Database } from "../../../../supabase/types/database.types";
 import { GenericConfirmDialog } from "@/components/feedbackDialogs/GenericConfirmDialog";
 import { useCancelCashClosure } from "@/lib/client-actions/useCancelCashClosure ";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 
 
@@ -185,7 +186,7 @@ export default function CierreCajaComponent({
   const [editedNotas, setEditedNotas] = useState<string | undefined>(undefined);
   const [editedJasperImage, setEditedJasperImage] = useState<File | string | null | undefined>(undefined);
   const [editedAccountingImage, setEditedAccountingImage] = useState<File | string | null | undefined>(undefined);
-
+const [previewImage, setPreviewImage] = useState<string | null>(null);
   
 
   // Valores efectivos sincronizados
@@ -679,6 +680,13 @@ export default function CierreCajaComponent({
                           : jasperImage
                       }
                       alt="Miniatura comprobante entidad recaudadora"
+                      onClick={() =>
+    setPreviewImage(
+      jasperImage instanceof File
+        ? URL.createObjectURL(jasperImage)
+        : jasperImage
+    )
+  }
                       className="w-full h-40 object-contain"
                     />
                   </div>
@@ -746,6 +754,13 @@ export default function CierreCajaComponent({
                           : accountingImage
                       }
                       alt="Miniatura comprobante software contable"
+                       onClick={() =>
+    setPreviewImage(
+      accountingImage instanceof File
+        ? URL.createObjectURL(accountingImage)
+        : accountingImage
+    )
+  }
                       className="w-full h-40 object-contain"
                     />
                   </div>
@@ -891,6 +906,34 @@ export default function CierreCajaComponent({
         error={null}
         onConfirm={handleConfirmClosure}
       />
+      <Dialog
+  open={!!previewImage}
+  onOpenChange={(open) => {
+    if (!open) setPreviewImage(null);
+  }}
+>
+  <DialogContent
+  className="p-3 border-border bg-background flex flex-col max-h-[90vh] overflow-hidden gap-2"
+  style={{
+    width: "fit-content",
+    maxWidth: "90vw",
+  }}
+>
+  <DialogTitle className="sr-only">
+    Vista ampliada del comprobante
+  </DialogTitle>
+
+  {previewImage && (
+    <div className="overflow-auto min-h-0 min-w-0">
+      <img
+        src={previewImage}
+        alt="Comprobante ampliado"
+        className="block w-auto h-auto max-w-none max-h-none rounded-md"
+      />
+    </div>
+  )}
+</DialogContent>
+</Dialog>
     </div>
   );
 }

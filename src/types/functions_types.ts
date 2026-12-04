@@ -149,6 +149,7 @@ funcionario_nombre_snapshot: string;
   oficina_pin: string | null;
   oficina_consecutivo_factura: string | null;
   se_compro_soat: boolean;
+  oficina_comentario: string | null;
   vehicle_service_rate_id: string | null;
   rate_price_snapshot: number | null;
   company_nit_snapshot: string | null;
