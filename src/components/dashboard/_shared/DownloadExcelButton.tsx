@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useContext } from "react";
@@ -13,6 +12,84 @@ import { EntryOrdersContext } from "@/contexts/EntryOrdersContext";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PermissionsContext } from "@/contexts/PermissionsLoaderContext";
 
+// ============================================================
+// Helpers
+// ============================================================
+
+const HEADER_BG = "FF1290B0"; // #1290B0
+const SISTECREDITO_SOAT_BG = "FF92D050"; // #92D050
+const RED_FONT = "FFFF0000";
+
+/**
+ * Formatea un número como peso colombiano sin decimales.
+ * Ej: 1234567 -> "$1.234.567"
+ */
+function formatCOP(value: number | null | undefined): string {
+  const n = value === null || value === undefined ? 0 : Number(value);
+  if (!Number.isFinite(n)) return "$0";
+  return `$${Math.round(n).toLocaleString("es-CO")}`;
+}
+
+/**
+ * Determina el texto de "TIPO REVICION".
+ * Prioridad: es_reinspeccion > service_type
+ *  - reinspección            -> REINSPECCION (rojo)
+ *  - RTM                     -> CERTIFICACION
+ *  - preventiva / preventiva_viajero -> PREVENTIVA (rojo)
+ *  - resto (peritaje, otro, prueba_gases) -> se muestra tal cual en mayúscula
+ */
+function getTipoRevision(
+  serviceType: string | null | undefined,
+  esReinspeccion: boolean | null | undefined,
+): { text: string; red: boolean } {
+  if (esReinspeccion) {
+    return { text: "REINSPECCION", red: true };
+  }
+
+  const st = (serviceType ?? "").toString().trim().toLowerCase();
+
+  if (st === "rtm") {
+    return { text: "CERTIFICACION", red: false };
+  }
+
+  if (st === "preventiva" || st === "preventiva_viajero") {
+    return { text: "PREVENTIVA", red: true };
+  }
+
+  return { text: st ? st.toUpperCase() : "", red: false };
+}
+
+/**
+ * Determina el texto de "SISTECREDITO - SOAT".
+ *  - sistecredito + soat -> "SISTECREDITO - SOAT" (fondo verde)
+ *  - sistecredito        -> "SISTECREDITO"        (fondo verde)
+ *  - soat                -> "SOAT"                (fondo verde)
+ *  - nada                -> ""                    (sin fondo)
+ */
+function getSistecreditoSoat(
+  metodosPago: string[] | null | undefined,
+  seComproSoat: boolean | null | undefined,
+): { text: string; green: boolean } {
+  const metodos = (metodosPago ?? []).map((m) => m.toString().toLowerCase());
+  const tieneSistecredito = metodos.includes("sistecredito");
+  const tieneSoat = !!seComproSoat;
+
+  if (tieneSistecredito && tieneSoat) {
+    return { text: "SISTECREDITO - SOAT", green: true };
+  }
+  if (tieneSistecredito) {
+    return { text: "SISTECREDITO", green: true };
+  }
+  if (tieneSoat) {
+    return { text: "SOAT", green: true };
+  }
+  return { text: "", green: false };
+}
+
+// ============================================================
+// Componente
+// ============================================================
+
 export function ExportExcelButton() {
   // ============================================================
   // Contexto
@@ -21,10 +98,10 @@ export function ExportExcelButton() {
   const context = useContext(EntryOrdersContext);
 
   const permissionscontextRecived = useContext(PermissionsContext);
-    const tenantId = permissionscontextRecived?.PermissionsContextValue.tenantObject?.id;
+  const tenantId =
+    permissionscontextRecived?.PermissionsContextValue.tenantObject?.id;
 
-  const dateRange =
-    context?.entryOrdersTableData?.query?.dateRange;
+  const dateRange = context?.entryOrdersTableData?.query?.dateRange;
 
   const totalADescargar =
     context?.entryOrdersTableData?.query?.entryOrdersQuery.data?.[0]
@@ -79,7 +156,6 @@ export function ExportExcelButton() {
       // ==========================================================
 
       const workbook = new Workbook();
-
       const worksheet = workbook.addWorksheet("Órdenes de Entrada");
 
       // ----------------------------------------------------------
@@ -87,214 +163,169 @@ export function ExportExcelButton() {
       // ----------------------------------------------------------
 
       worksheet.columns = [
-        // Vehículo
+        { header: "FECHA", key: "fecha", width: 14 },
+        { header: "FUR", key: "fur", width: 16 },
+        { header: "PLACA", key: "placa", width: 12 },
+        { header: "TIPO REVICION", key: "tipo_revision", width: 20 },
+        { header: "PIN", key: "pin", width: 12 },
+        { header: "ESTADO", key: "estado", width: 14 },
         {
-          header: "Consecutivo",
-          key: "consecutivo",
-          width: 12,
+          header: "SISTECREDITO - SOAT",
+          key: "sistecredito_soat",
+          width: 22,
+        },
+        { header: "FORMA DE PAGO", key: "forma_pago", width: 30 },
+        { header: "VALOR", key: "valor", width: 16 },
+        {
+          header: "NOMBRE PROPIETARIO",
+          key: "nombre_propietario",
+          width: 28,
         },
         {
-          header: "Fecha",
-          key: "fecha",
+          header: "TELEFONO PROPIETARIO",
+          key: "telefono_propietario",
           width: 20,
         },
+        { header: "FUPAS", key: "fupas", width: 14 },
+        { header: "CERTIFICADOS", key: "certificados", width: 16 },
         {
-          header: "Placa",
-          key: "placa",
-          width: 12,
-        },
-        {
-          header: "Marca",
-          key: "marca",
-          width: 15,
-        },
-        {
-          header: "Línea",
-          key: "linea",
-          width: 15,
-        },
-        {
-          header: "Modelo",
-          key: "modelo",
-          width: 10,
-        },
-        {
-          header: "Cilindraje",
-          key: "cilindraje",
-          width: 12,
-        },
-
-        // Propietario
-        {
-          header: "Propietario Nombre",
-          key: "propietario_nombre",
-          width: 25,
-        },
-        {
-          header: "Propietario Tipo Doc",
-          key: "propietario_tipo_documento",
-          width: 15,
-        },
-        {
-          header: "Propietario Doc",
-          key: "propietario_documento",
-          width: 18,
-        },
-        {
-          header: "Propietario Teléfono",
-          key: "propietario_telefono",
-          width: 15,
-        },
-        {
-          header: "Propietario Email",
-          key: "propietario_email",
-          width: 22,
-        },
-        {
-          header: "Propietario Dirección",
-          key: "propietario_direccion",
-          width: 22,
-        },
-
-        // Cliente
-        {
-          header: "Cliente Nombre",
-          key: "cliente_nombre",
-          width: 25,
-        },
-        {
-          header: "Cliente Tipo Doc",
-          key: "cliente_tipo_documento",
-          width: 15,
-        },
-        {
-          header: "Cliente Doc",
-          key: "cliente_documento",
-          width: 18,
-        },
-        {
-          header: "Cliente Teléfono",
-          key: "cliente_telefono",
-          width: 15,
-        },
-        {
-          header: "Cliente Email",
-          key: "cliente_email",
-          width: 22,
-        },
-        {
-          header: "Cliente Dirección",
-          key: "cliente_direccion",
-          width: 22,
-        },
-
-        // Operativos
-        {
-          header: "Tipo Servicio",
-          key: "service_type",
-          width: 15,
-        },
-        {
-          header: "Reinspección",
-          key: "es_reinspeccion",
-          width: 14,
-        },
-        {
-          header: "Kilometraje",
-          key: "kilometraje",
-          width: 14,
-        },
-        {
-          header: "Vencimiento SOAT",
-          key: "soat_vencimiento_snapshot",
-          width: 18,
-        },
-        {
-          header: "Tipo Vehículo",
-          key: "vehiculo_tipo_snapshot",
-          width: 18,
-        },
-        {
-          header: "Servicio Vehículo",
-          key: "vehiculo_tipo_servicio_snapshot",
-          width: 20,
-        },
-        {
-          header: "Estado Orden",
-          key: "estado_orden",
-          width: 15,
-        },
-
-        // Oficina / pago
-        {
-          header: "PIN Oficina",
-          key: "oficina_pin",
-          width: 15,
-        },
-        {
-          header: "Factura",
-          key: "oficina_consecutivo_factura",
-          width: 18,
-        },
-        {
-          header: "Precio Servicio",
-          key: "rate_price_snapshot",
-          width: 16,
-        },
-        {
-          header: "Compró SOAT",
-          key: "se_compro_soat",
-          width: 14,
-        },
-        {
-          header: "Resultado",
-          key: "resultado_revision",
-          width: 18,
-        },
-
-        // ISO 17020 / cierre
-        {
-          header: "FUR",
-          key: "consecutivo_fur",
-          width: 15,
-        },
-        {
-          header: "RTM",
-          key: "consecutivo_rtm",
-          width: 15,
+          header: "OBSERVACIONES ADICIONALES",
+          key: "observaciones_adicionales",
+          width: 32,
         },
       ];
 
       // ----------------------------------------------------------
-      // Formato de encabezado
+      // Formato de encabezado: fondo #1290B0 + negrilla
       // ----------------------------------------------------------
 
-      worksheet.getRow(1).font = {
-        bold: true,
-      };
+      const headerRow = worksheet.getRow(1);
+      headerRow.font = { bold: true };
+      headerRow.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: HEADER_BG },
+        };
+      });
 
       // ==========================================================
       // Poblar datos
       // ==========================================================
 
-      orders.forEach((row) => {
+      // Guardamos referencias a las celdas que necesitan color por fila.
+      // Como ExcelJS numera filas desde 1 y la fila 1 es el encabezado,
+      // el primer dato va en la fila 2.
+      const rowStyles: Array<{
+        rowNumber: number;
+        placaRed: boolean;
+        tipoRevisionRed: boolean;
+        estadoRechazado: boolean;
+        sistecreditoSoatGreen: boolean;
+      }> = [];
+
+      orders.forEach((row, index) => {
+        const excelRowNumber = index + 2;
+
+        // --- TIPO REVICION ---
+        const tipoRevision = getTipoRevision(
+          row.service_type,
+          row.es_reinspeccion,
+        );
+
+        // --- ESTADO ---
+        const estadoRaw = (row.resultado_revision ?? "")
+          .toString()
+          .trim()
+          .toLowerCase();
+        const estadoText = estadoRaw ? estadoRaw.toUpperCase() : "";
+        const estadoRechazado = estadoRaw === "rechazado";
+
+        // --- SISTECREDITO - SOAT ---
+        const sistecreditoSoat = getSistecreditoSoat(
+          row.metodos_pago,
+          row.se_compro_soat,
+        );
+
+        // --- FORMA DE PAGO ---
+        const esReinspeccion = !!row.es_reinspeccion;
+        const metodos = (row.metodos_pago ?? []) as string[];
+        const formaPago = esReinspeccion
+          ? "0"
+          : metodos.join(", ");
+
+        // --- VALOR ---
+        const valor = esReinspeccion
+          ? formatCOP(0)
+          : formatCOP(row.rate_price_snapshot);
+
+        // --- FECHA ---
+        const fechaFormateada = row.fecha
+          ? format(new Date(row.fecha), "dd/MM/yyyy")
+          : "";
+
         worksheet.addRow({
-          ...row,
-
-          fecha: row.fecha
-            ? format(new Date(row.fecha), "dd/MM/yyyy HH:mm")
-            : "",
-
-          es_reinspeccion: row.es_reinspeccion ? "SÍ" : "NO",
-
-          se_compro_soat: row.se_compro_soat ? "SÍ" : "NO",
-
-          rate_price_snapshot:
-            row.rate_price_snapshot !== null &&
-            row.rate_price_snapshot !== undefined
-              ? Number(row.rate_price_snapshot)
-              : null,
+          fecha: fechaFormateada,
+          fur: row.consecutivo_fur ?? "",
+          placa: (row.placa ?? "").toString().toUpperCase(),
+          tipo_revision: tipoRevision.text,
+          pin: row.oficina_pin ?? "",
+          estado: estadoText,
+          sistecredito_soat: sistecreditoSoat.text,
+          forma_pago: formaPago,
+          valor,
+          nombre_propietario: row.propietario_nombre ?? "",
+          telefono_propietario: row.propietario_telefono ?? "",
+          fupas: "",
+          certificados: "",
+          observaciones_adicionales: row.oficina_comentario ?? "",
         });
+
+        rowStyles.push({
+          rowNumber: excelRowNumber,
+          placaRed: true, // la placa siempre en rojo
+          tipoRevisionRed: tipoRevision.red,
+          estadoRechazado,
+          sistecreditoSoatGreen: sistecreditoSoat.green,
+        });
+      });
+
+      // ==========================================================
+      // Aplicar estilos por fila
+      // ==========================================================
+
+      rowStyles.forEach((s) => {
+        const r = worksheet.getRow(s.rowNumber);
+
+        // PLACA: rojo + negrilla (columna 3)
+        const placaCell = r.getCell(3);
+        placaCell.font = {
+          ...(placaCell.font ?? {}),
+          bold: true,
+          color: { argb: RED_FONT },
+        };
+
+        // TIPO REVICION: rojo (columna 4) si aplica
+        if (s.tipoRevisionRed) {
+          const cell = r.getCell(4);
+          cell.font = { ...(cell.font ?? {}), color: { argb: RED_FONT } };
+        }
+
+        // ESTADO: rojo si rechazado (columna 6)
+        if (s.estadoRechazado) {
+          const cell = r.getCell(6);
+          cell.font = { ...(cell.font ?? {}), color: { argb: RED_FONT } };
+        }
+
+        // SISTECREDITO - SOAT: fondo verde si aplica (columna 7)
+        if (s.sistecreditoSoatGreen) {
+          const cell = r.getCell(7);
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: SISTECREDITO_SOAT_BG },
+          };
+        }
       });
 
       // ==========================================================
@@ -350,9 +381,7 @@ export function ExportExcelButton() {
   // ============================================================
 
   const isButtonDisabled =
-    !dateRange?.from ||
-    !dateRange?.to ||
-    exportMutation.isPending;
+    !dateRange?.from || !dateRange?.to || exportMutation.isPending;
 
   const totalCountLabel =
     totalADescargar !== undefined && totalADescargar !== null
