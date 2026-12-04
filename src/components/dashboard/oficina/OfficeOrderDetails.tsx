@@ -150,17 +150,26 @@ export default function OfficeOrderDetails({
             )}
           </div>
         </div>
-
         {/* DETALLES VEHÍCULO */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <div>
             <span className="text-muted-foreground block font-medium">
-              Línea del Vehículo
+              Marca / Línea
             </span>
 
             <span className="text-foreground font-semibold block truncate">
-              {orden.marca?.toUpperCase()} -{" "}
+              {orden.marca?.toUpperCase() || "N/A"} -{" "}
               {orden.linea?.toUpperCase() || "N/A"}
+            </span>
+          </div>
+
+          <div>
+            <span className="text-muted-foreground block font-medium">
+              Modelo
+            </span>
+
+            <span className="text-foreground font-semibold block">
+              {orden.modelo ? orden.modelo : "N/A"}
             </span>
           </div>
 

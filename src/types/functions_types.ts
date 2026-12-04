@@ -114,6 +114,7 @@ export interface EntryOrderListItem {
   fecha: string;
   marca: string;
   linea: string;
+   modelo: number; 
 
   // Datos del Propietario (Snapshots)
   propietario_nombre: string;
