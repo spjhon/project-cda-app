@@ -64,6 +64,7 @@ import { ExportExcelButton } from "./DownloadExcelButton";
 import { TenantCreditsManager } from "./TenantCreditsManager";
 import { EntryOrderListItem } from "@/types/functions_types";
 import { DownloadAutobigExcelButton } from "./DownloadAutobigExcelButton";
+import HistorialPlacaDialog from "./HistorialPlacaDialog";
 
 const columnHelper = createColumnHelper<
   typeof stockFeatures,
@@ -228,6 +229,11 @@ export default function CreatedOrdersTable() {
     null,
   );
 
+  const [selectedPlaca, setSelectedPlaca] = useState<{
+  placa: string;
+  tipoServicio: string;
+} | null>(null);
+
   const { query } = EntryOrdersContextRecived?.entryOrdersTableData || {};
 
   const { entryOrdersQuery } =
@@ -325,61 +331,62 @@ export default function CreatedOrdersTable() {
         // ------------------------------------------
         // PLACA
         // ------------------------------------------
-        columnHelper.accessor("placa", {
-          header: "Placa",
-          cell: ({ row }) => {
-            const placaText =
-              row.original.placa?.toString().toUpperCase() || "---";
+       columnHelper.accessor("placa", {
+  header: "Placa",
+  cell: ({ row }) => {
+    const placaText = row.original.placa?.toString().toUpperCase() || "---";
+    const servicioRaw =
+      row.original.vehiculo_tipo_servicio_snapshot
+        ?.toString()
+        .toLowerCase() || "particular";
 
-            const servicioRaw =
-              row.original.vehiculo_tipo_servicio_snapshot
-                ?.toString()
-                .toLowerCase() || "particular";
+    const STYLES_MAP: Record<
+      string,
+      { bg: string; text: string; border: string; line: string }
+    > = {
+      particular: {
+        bg: "bg-[#FACC15]",
+        text: "text-slate-900",
+        border: "border-slate-800",
+        line: "border-slate-800/30",
+      },
+      publico: {
+        bg: "bg-white",
+        text: "text-slate-900",
+        border: "border-slate-800",
+        line: "border-slate-800/30",
+      },
+      oficial: {
+        bg: "bg-blue-700",
+        text: "text-white",
+        border: "border-blue-950",
+        line: "border-white/30",
+      },
+    };
 
-            const STYLES_MAP: Record<
-              string,
-              { bg: string; text: string; border: string; line: string }
-            > = {
-              particular: {
-                bg: "bg-[#FACC15]",
-                text: "text-slate-900",
-                border: "border-slate-800",
-                line: "border-slate-800/30",
-              },
-              publico: {
-                bg: "bg-white",
-                text: "text-slate-900",
-                border: "border-slate-800",
-                line: "border-slate-800/30",
-              },
-              oficial: {
-                bg: "bg-blue-700",
-                text: "text-white",
-                border: "border-blue-950",
-                line: "border-white/30",
-              },
-            };
+    const estilo = STYLES_MAP[servicioRaw] ?? STYLES_MAP.particular;
+    const labelServicio = servicioRaw.toUpperCase();
 
-            const estilo = STYLES_MAP[servicioRaw] ?? STYLES_MAP.particular;
-            const labelServicio = servicioRaw.toUpperCase();
+    // 👇 Congelamos el dato mínimo, NO el row
+    const handleClick = () => {
+      setSelectedPlaca({ placa: placaText, tipoServicio: labelServicio });
+    };
 
-            return (
-              <div
-                className={`inline-flex flex-col items-center justify-center ${estilo.bg} ${estilo.text} ${estilo.border} border-2 rounded-md px-3 py-1 min-w-26.25 tracking-wider text-center text-sm select-none transition-transform hover:scale-105 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-[2px_2px_0px_0px_rgba(255,255,255,0.1)]`}
-              >
-                <span className="leading-none text-base font-black">
-                  {placaText}
-                </span>
-
-                <div className={`w-full border-t ${estilo.line} my-0.5`} />
-
-                <span className="text-[7.5px] font-black tracking-widest leading-none opacity-90">
-                  {labelServicio}
-                </span>
-              </div>
-            );
-          },
-        }),
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        className={`inline-flex flex-col items-center justify-center ${estilo.bg} ${estilo.text} ${estilo.border} border-2 rounded-md px-3 py-1 min-w-26.25 tracking-wider text-center text-sm select-none cursor-pointer transition-transform hover:scale-105 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.5)] dark:shadow-[2px_2px_0px_0px_rgba(255,255,255,0.1)]`}
+      >
+        <span className="leading-none text-base font-black">{placaText}</span>
+        <div className={`w-full border-t ${estilo.line} my-0.5`} />
+        <span className="text-[7.5px] font-black tracking-widest leading-none opacity-90">
+          {labelServicio}
+        </span>
+      </button>
+    );
+  },
+}),
 
         // ------------------------------------------
         // FECHA Y HORA
@@ -637,6 +644,17 @@ export default function CreatedOrdersTable() {
           }}
         />
       )}
+      {/* 👇 NUEVO: DIÁLOGO DE HISTORIAL DE PLACA */}
+    {selectedPlaca && (
+      <HistorialPlacaDialog
+        open={Boolean(selectedPlaca)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedPlaca(null);
+        }}
+        placa={selectedPlaca.placa}
+        tipoServicio={selectedPlaca.tipoServicio}
+      />
+    )}
       {/* SECCIÓN SUPERIOR: Info, Selects de Ordenamiento y Estado */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-muted/30 p-4 rounded-xl border border-border shadow-sm">
         <div className="flex items-baseline gap-2">

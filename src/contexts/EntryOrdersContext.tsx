@@ -406,8 +406,8 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
 
     // 💡 CAMBIO CLAVE: Quitamos Infinity para que los datos operativos 
     // se mantengan frescos y reflejen la realidad si una orden es cerrada.
-    staleTime: Infinity, // Fresco durante 2 minutos
-    refetchOnWindowFocus: true, // Vuelve a verificar si el usuario regresa a la pestaña
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
 
     queryFn: async () => {
       const fechaDesde = startOfDay(subDays(new Date(), 7)).toISOString();

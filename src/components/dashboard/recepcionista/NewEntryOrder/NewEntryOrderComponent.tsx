@@ -44,7 +44,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PersonSectionFirefox } from "./PersonSectionFirefox";
-import { PersonSection } from "../PersonSection";
+//import { PersonSection } from "../PersonSection";
 
 // 🌟 ESTADO INICIAL REUTILIZABLE (Con Return Explícito)
 export function getInitialOrderFormData(
@@ -404,6 +404,7 @@ if (activeModules.includes("sarlaft")) {
       // Reensamblamos el objeto para enviarlo purificado
       const payloadToSubmit = {
         ...formData,
+        estado_orden: formData.es_reinspeccion ? "en_prueba" : formData.estado_orden,
         condition_results: filteredConditionResults,
       };
 

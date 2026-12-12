@@ -87,9 +87,9 @@ const ServiceTypeEnum = [
 
 const EstadoOrdenEnum = [
     "abierta", 
-    "en_proceso", 
-    "cerrada", 
-    "cancelada"] as const;
+    "en_prueba", 
+    "finalizada", 
+    "anulada"] as const;
 
 const TipoDocumentoEnum = [
     "cedula_ciudadania", 

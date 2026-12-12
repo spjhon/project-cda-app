@@ -60,7 +60,9 @@ export function useOrderRate({
   return useQuery<CalculatedVehicleRate[], Error>({
     queryKey: ["order-rate", orderId, companyId],
     enabled: Boolean(orderId),
-    staleTime: 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false, // opcional: evita refetch si se reconecta la red
 
     queryFn: async (): Promise<CalculatedVehicleRate[]> => {
       if (!orderId) {
