@@ -43,7 +43,6 @@ import FeesTable from "./FeesTable";
 import { useCreateVehicleServiceRate } from "@/lib/client-actions/create_vehicle_service_rate";
 import { createVehicleServiceRateSchema } from "@/lib/zod-schemas/validaciones-formularios/create-vehicle-service-rate-schema";
 import { CreateFeeInput } from "@/lib/zod-schemas/validaciones-formularios/crear-fee-schema";
-import { CompanyRateSelector } from "./CompanyRateSelector";
 import { useQueryClient } from "@tanstack/react-query";
 
 // -----------------------------------------------------------------------------

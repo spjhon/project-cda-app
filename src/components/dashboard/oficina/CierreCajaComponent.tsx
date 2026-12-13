@@ -38,8 +38,6 @@ import { GenericConfirmDialog } from "@/components/feedbackDialogs/GenericConfir
 import { useCancelCashClosure } from "@/lib/client-actions/useCancelCashClosure ";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
-
-
 // ============================================================
 // FUNCION PARA CONVERTIR PNG TO JPG Y QUE QUEDE MAS LIVIANA
 // ============================================================
@@ -95,41 +93,32 @@ const convertToCompressedJpeg = (file: File): Promise<File> => {
   });
 };
 
-
-
-
 // ============================================================
 // FUNCION SEPARA LA IMAGEN DEL CLIPBOARD CUANDO SE HACE CTRL + V SOBRE EL ELEMENTO EN FUCUS
 // ============================================================
 const handlePasteImage = async (
-    e: React.ClipboardEvent<HTMLDivElement>,
-    setImage: (img: File | string | null | undefined) => void,
-  ) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
+  e: React.ClipboardEvent<HTMLDivElement>,
+  setImage: (img: File | string | null | undefined) => void,
+) => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
 
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.includes("image")) {
-        const rawFile = items[i].getAsFile();
-        if (rawFile) {
-          e.preventDefault();
-          try {
-            const compressed = await convertToCompressedJpeg(rawFile);
-            setImage(compressed);
-          } catch (err) {
-            console.error("Error comprimiendo imagen:", err);
-          }
-          break;
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].type.includes("image")) {
+      const rawFile = items[i].getAsFile();
+      if (rawFile) {
+        e.preventDefault();
+        try {
+          const compressed = await convertToCompressedJpeg(rawFile);
+          setImage(compressed);
+        } catch (err) {
+          console.error("Error comprimiendo imagen:", err);
         }
+        break;
       }
     }
-  };
-
-
-
-
-
-
+  }
+};
 
 // ============================================================
 // TYPES DEL COMPONENTE
@@ -147,10 +136,6 @@ interface CierreCajaComponentProps {
   onServiceTypeChange: (service: ServiceType) => void;
 }
 
-
-
-
-
 // ============================================================
 // COMPONNETE PARA EL REGISTRO DE CIERRE DE CAJA DE RTM
 // ============================================================
@@ -162,50 +147,69 @@ export default function CierreCajaComponent({
   onFechaChange,
   serviceType,
 }: CierreCajaComponentProps) {
-
-  
   //Declaracion de los hooks de las mutaciones
   const createClosure = useCreateCashClosure();
   const cancelClosure = useCancelCashClosure();
 
- //Context con los permisos del usuario
+  //Context con los permisos del usuario
   const permissionsContext = useContext(PermissionsContext);
   const nameStaff = permissionsContext?.PermissionsContextValue.user.name;
-  const typeDocumentStaff = permissionsContext?.PermissionsContextValue.user.document_type;
-  const numberDocumentStaff = permissionsContext?.PermissionsContextValue.user.document_number;
-  const tenant_id = permissionsContext?.PermissionsContextValue.tenantObject?.id;
+  const typeDocumentStaff =
+    permissionsContext?.PermissionsContextValue.user.document_type;
+  const numberDocumentStaff =
+    permissionsContext?.PermissionsContextValue.user.document_number;
+  const tenant_id =
+    permissionsContext?.PermissionsContextValue.tenantObject?.id;
 
   //Pregunta si llega datos desde el padre
   const existingClosure = cashClosureQuery.data;
 
   // Estados locales: undefined indica que el usuario aún no ha editado ese campo
   // y debe reflejar lo que venga desde el padre sin desmontar el componente
-  const [editedEfectivo, setEditedEfectivo] = useState<string | undefined>(undefined);
-  const [editedTarjetas, setEditedTarjetas] = useState<string | undefined>(undefined);
-  const [editedCredito, setEditedCredito] = useState<string | undefined>(undefined);
+  const [editedEfectivo, setEditedEfectivo] = useState<string | undefined>(
+    undefined,
+  );
+  const [editedTarjetas, setEditedTarjetas] = useState<string | undefined>(
+    undefined,
+  );
+  const [editedCredito, setEditedCredito] = useState<string | undefined>(
+    undefined,
+  );
   const [editedNotas, setEditedNotas] = useState<string | undefined>(undefined);
-  const [editedJasperImage, setEditedJasperImage] = useState<File | string | null | undefined>(undefined);
-  const [editedAccountingImage, setEditedAccountingImage] = useState<File | string | null | undefined>(undefined);
-const [previewImage, setPreviewImage] = useState<string | null>(null);
-  
+  const [editedJasperImage, setEditedJasperImage] = useState<
+    File | string | null | undefined
+  >(undefined);
+  const [editedAccountingImage, setEditedAccountingImage] = useState<
+    File | string | null | undefined
+  >(undefined);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   // Valores efectivos sincronizados
-  const efectivo = editedEfectivo ?? (existingClosure ? String(existingClosure.cash_amount) : "");
-  const tarjetas = editedTarjetas ?? (existingClosure ? String(existingClosure.card_amount) : "");
-  const credito = editedCredito ?? (existingClosure ? String(existingClosure.credit_amount) : "");
+  const efectivo =
+    editedEfectivo ??
+    (existingClosure ? String(existingClosure.cash_amount) : "");
+  const tarjetas =
+    editedTarjetas ??
+    (existingClosure ? String(existingClosure.card_amount) : "");
+  const credito =
+    editedCredito ??
+    (existingClosure ? String(existingClosure.credit_amount) : "");
   const notas = editedNotas ?? existingClosure?.notes ?? "";
-  const jasperImage = editedJasperImage !== undefined ? editedJasperImage : initialJasperUrl;
-  const accountingImage = editedAccountingImage !== undefined ? editedAccountingImage : initialAccountingUrl;
+  const jasperImage =
+    editedJasperImage !== undefined ? editedJasperImage : initialJasperUrl;
+  const accountingImage =
+    editedAccountingImage !== undefined
+      ? editedAccountingImage
+      : initialAccountingUrl;
 
   //Estados para el manejo de los dialog
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
   const [isErrorDialogOpen, setIsErrorDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorsList, setErrorsList] = useState<string[] | string | null>(null);
   const [successMessages, setSuccessMessages] = useState<string[] | null>(null);
-
-
 
   //Llamado a lo recaudado por el sistema en sus ordenes de entrada
   const {
@@ -221,12 +225,9 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
   });
 
   //Este dato se recalcula en cada re render
-  const totalUsuario = Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+  const totalUsuario =
+    Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
   const totalCuadra = totalUsuario === totalSistema;
-
-  
-
-
 
   // ============================================================
   // HANDLER QUE ABRE EL DIALOGO DE CONFIRMACION DESPUES DE LAS VALIDACIONES
@@ -237,11 +238,20 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
     //Se buscan errores con la informacion a mandar y si hay errores se activa el dialogo de error
     const contextErrors: string[] = [];
     if (!tenant_id) contextErrors.push("Falta el tenant_id del usuario.");
-    if (!nameStaff) contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
-    if (!typeDocumentStaff) contextErrors.push("Falta el tipo de documento del usuario.");
-    if (!numberDocumentStaff) contextErrors.push("Falta el número de documento del usuario.");
-    if (!jasperImage) contextErrors.push("Debes adjuntar el comprobante de la entidad recaudadora.");
-    if (!accountingImage) contextErrors.push("Debes adjuntar el comprobante del software contable (Siigo).");
+    if (!nameStaff)
+      contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
+    if (!typeDocumentStaff)
+      contextErrors.push("Falta el tipo de documento del usuario.");
+    if (!numberDocumentStaff)
+      contextErrors.push("Falta el número de documento del usuario.");
+    if (!jasperImage)
+      contextErrors.push(
+        "Debes adjuntar el comprobante de la entidad recaudadora.",
+      );
+    if (!accountingImage)
+      contextErrors.push(
+        "Debes adjuntar el comprobante del software contable (Siigo).",
+      );
     if (!fecha) contextErrors.push("Falta la fecha del cierre.");
 
     if (contextErrors.length > 0) {
@@ -251,8 +261,9 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
     }
 
     //Por seguridad volvemos a calcular lo registrado por el usuario
-    const totalRegistered = Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
-    
+    const totalRegistered =
+      Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+
     //Hacemos la validacino de la info a travez de un schema zod y tambien la transformacion de los strings a numeros
     const validation = cashClosureSchema.safeParse({
       tenant_id: tenant_id!,
@@ -282,26 +293,31 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
     setIsConfirmDialogOpen(true);
   };
 
-
-
-
-
-
-
   // ============================================================
   // HANDLER QUE CONFIRMA EL ENVIO DE LA INFORMACION PARA LA MUTACION DE INSERCION
   // ============================================================
   const handleConfirmClosure = async () => {
     setErrorsList(null);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
     //Por seguridad hacemos las mismas validaciones que antes
     const contextErrors: string[] = [];
     if (!tenant_id) contextErrors.push("Falta el tenant_id del usuario.");
-    if (!nameStaff) contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
-    if (!typeDocumentStaff) contextErrors.push("Falta el tipo de documento del usuario.");
-    if (!numberDocumentStaff) contextErrors.push("Falta el número de documento del usuario.");
-    if (!jasperImage) contextErrors.push("Debes adjuntar el comprobante de la entidad recaudadora.");
-    if (!accountingImage) contextErrors.push("Debes adjuntar el comprobante del software contable (Siigo).");
+    if (!nameStaff)
+      contextErrors.push("Falta el nombre del usuario que realiza el cierre.");
+    if (!typeDocumentStaff)
+      contextErrors.push("Falta el tipo de documento del usuario.");
+    if (!numberDocumentStaff)
+      contextErrors.push("Falta el número de documento del usuario.");
+    if (!jasperImage)
+      contextErrors.push(
+        "Debes adjuntar el comprobante de la entidad recaudadora.",
+      );
+    if (!accountingImage)
+      contextErrors.push(
+        "Debes adjuntar el comprobante del software contable (Siigo).",
+      );
     if (!fecha) contextErrors.push("Falta la fecha del cierre.");
 
     if (contextErrors.length > 0) {
@@ -310,7 +326,8 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
       return;
     }
 
-    const totalRegistered = Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
+    const totalRegistered =
+      Number(efectivo || 0) + Number(tarjetas || 0) + Number(credito || 0);
 
     //Preparacion del payload para el envio a la mutacion
     const payloadForValidation = {
@@ -355,7 +372,6 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
 
     //Subida de las imagenes a los buckets antes de enviar el resto de info a travez de la mutacion
     try {
-
       //Subida de la primera imagen
       if (jasperImage instanceof File) {
         jasperPath = `${tenant_id}/${fecha}-EvidenciaRecaudo-${uniqueId}.jpg`;
@@ -367,7 +383,10 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
           });
 
         if (jasperUploadError) {
-          throw new Error("No se pudo subir la evidencia de recaudo: " + jasperUploadError.message,);
+          throw new Error(
+            "No se pudo subir la evidencia de recaudo: " +
+              jasperUploadError.message,
+          );
         }
         jasperUploaded = true;
       }
@@ -383,7 +402,10 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
           });
 
         if (accountingUploadError) {
-          throw new Error("No se pudo subir la evidencia de facturación: " + accountingUploadError.message);
+          throw new Error(
+            "No se pudo subir la evidencia de facturación: " +
+              accountingUploadError.message,
+          );
         }
         accountingUploaded = true;
       }
@@ -444,6 +466,8 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
       setErrorsList([message]);
       setIsConfirmDialogOpen(false);
       setIsErrorDialogOpen(true);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -681,12 +705,12 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
                       }
                       alt="Miniatura comprobante entidad recaudadora"
                       onClick={() =>
-    setPreviewImage(
-      jasperImage instanceof File
-        ? URL.createObjectURL(jasperImage)
-        : jasperImage
-    )
-  }
+                        setPreviewImage(
+                          jasperImage instanceof File
+                            ? URL.createObjectURL(jasperImage)
+                            : jasperImage,
+                        )
+                      }
                       className="w-full h-40 object-contain"
                     />
                   </div>
@@ -754,13 +778,13 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
                           : accountingImage
                       }
                       alt="Miniatura comprobante software contable"
-                       onClick={() =>
-    setPreviewImage(
-      accountingImage instanceof File
-        ? URL.createObjectURL(accountingImage)
-        : accountingImage
-    )
-  }
+                      onClick={() =>
+                        setPreviewImage(
+                          accountingImage instanceof File
+                            ? URL.createObjectURL(accountingImage)
+                            : accountingImage,
+                        )
+                      }
                       className="w-full h-40 object-contain"
                     />
                   </div>
@@ -817,6 +841,7 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
                 setIsCancelDialogOpen(true);
               }}
               disabled={
+                isSubmitting ||
                 !existingClosure ||
                 existingClosure.status === "cancelled" ||
                 createClosure.isPending ||
@@ -832,15 +857,18 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
               type="button"
               onClick={handleOpenConfirmModal}
               disabled={
+                isSubmitting ||
                 createClosure.isPending ||
                 cancelClosure.isPending ||
                 Boolean(
                   existingClosure && existingClosure.status !== "cancelled",
                 )
               }
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-6 py-5 rounded-xl shadow-md shadow-primary/10 transition-all duration-200 hover:-translate-y-px active:translate-y-px flex items-center gap-2 cursor-pointer"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs uppercase tracking-wider px-6 py-5 rounded-xl shadow-md shadow-primary/10 transition-all duration-200 hover:-translate-y-px active:translate-y-px flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {createClosure.isPending ? "Guardando..." : "Confirmar cierre"}
+              {isSubmitting || createClosure.isPending
+                ? "Guardando..."
+                : "Confirmar cierre"}
             </Button>
           </div>
         </CardContent>
@@ -892,7 +920,7 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
           setIsCancelDialogOpen(false);
         }}
       />
-           <GenericConfirmDialog
+      <GenericConfirmDialog
         open={isConfirmDialogOpen}
         onOpenChange={setIsConfirmDialogOpen}
         title="¿Confirmar cierre de caja?"
@@ -902,38 +930,38 @@ const [previewImage, setPreviewImage] = useState<string | null>(null);
         confirmText="Sí, confirmar cierre"
         cancelText="Revisar datos"
         confirmVariant="default"
-        isPending={createClosure.isPending}
+        isPending={isSubmitting || createClosure.isPending} // 👈 clave
         error={null}
         onConfirm={handleConfirmClosure}
       />
       <Dialog
-  open={!!previewImage}
-  onOpenChange={(open) => {
-    if (!open) setPreviewImage(null);
-  }}
->
-  <DialogContent
-  className="p-3 border-border bg-background flex flex-col max-h-[90vh] overflow-hidden gap-2"
-  style={{
-    width: "fit-content",
-    maxWidth: "90vw",
-  }}
->
-  <DialogTitle className="sr-only">
-    Vista ampliada del comprobante
-  </DialogTitle>
+        open={!!previewImage}
+        onOpenChange={(open) => {
+          if (!open) setPreviewImage(null);
+        }}
+      >
+        <DialogContent
+          className="p-3 border-border bg-background flex flex-col max-h-[90vh] overflow-hidden gap-2"
+          style={{
+            width: "fit-content",
+            maxWidth: "90vw",
+          }}
+        >
+          <DialogTitle className="sr-only">
+            Vista ampliada del comprobante
+          </DialogTitle>
 
-  {previewImage && (
-    <div className="overflow-auto min-h-0 min-w-0">
-      <img
-        src={previewImage}
-        alt="Comprobante ampliado"
-        className="block w-auto h-auto max-w-none max-h-none rounded-md"
-      />
-    </div>
-  )}
-</DialogContent>
-</Dialog>
+          {previewImage && (
+            <div className="overflow-auto min-h-0 min-w-0">
+              <img
+                src={previewImage}
+                alt="Comprobante ampliado"
+                className="block w-auto h-auto max-w-none max-h-none rounded-md"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

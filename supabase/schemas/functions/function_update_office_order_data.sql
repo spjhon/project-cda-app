@@ -198,14 +198,7 @@ BEGIN
                 ''
             );
 
-        IF v_payment_method IN (
-            'tarjeta_debito'::public.office_payment_type_enum,
-            'tarjeta_credito'::public.office_payment_type_enum
-        )
-        AND v_num_comprobante IS NULL THEN
-            RAISE EXCEPTION
-                'Operación cancelada: Las transacciones con tarjeta requieren un número de voucher o comprobante.';
-        END IF;
+        
 
         v_total_pagos := v_total_pagos + v_monto;
 

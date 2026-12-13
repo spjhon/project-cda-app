@@ -487,6 +487,7 @@ const priceSnapshot: PriceSnapshotPayload | null = isReinspeccion
                 orden.estado_orden === "anulada" ||
                 orden.es_reinspeccion
               }
+              tenantName = {tenant_name ?? ""}
             />
           </div>
         </div>

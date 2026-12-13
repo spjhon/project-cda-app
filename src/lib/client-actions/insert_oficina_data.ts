@@ -101,7 +101,7 @@ export async function insertOficinaData({
       !payment.num_comprobante?.trim(),
   );
 
-  if (cardWithoutVoucher) {
+  if (cardWithoutVoucher  && tenant_name !== "autobig") {
     return {
       data: null,
       error:

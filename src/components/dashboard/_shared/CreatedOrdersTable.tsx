@@ -653,6 +653,7 @@ export default function CreatedOrdersTable() {
         }}
         placa={selectedPlaca.placa}
         tipoServicio={selectedPlaca.tipoServicio}
+        tenantId={tenantId}
       />
     )}
       {/* SECCIÓN SUPERIOR: Info, Selects de Ordenamiento y Estado */}

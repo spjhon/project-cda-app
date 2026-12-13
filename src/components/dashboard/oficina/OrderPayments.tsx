@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -16,12 +16,11 @@ import {
 import { TipoPago } from "@/lib/zod-schemas/oficinaInfo-schema";
 import { EntryOrderPaymentDetail } from "@/types/functions_types";
 
-
-
 interface OrderPaymentsProps {
   payments: EntryOrderPaymentDetail[];
   setPayments: React.Dispatch<React.SetStateAction<EntryOrderPaymentDetail[]>>;
   disabled?: boolean;
+  tenantName: string;
 }
 
 const SELECT_METODO_PAGO = [
@@ -40,11 +39,8 @@ export default function OrderPayments({
   payments,
   setPayments,
   disabled = false,
+  tenantName,
 }: OrderPaymentsProps) {
-
-
-
-
   const addPayment = () => {
     if (payments.length >= MAX_PAYMENTS) return;
 
@@ -52,19 +48,14 @@ export default function OrderPayments({
       ...prev,
       {
         id: "",
-    payment_method: null,
-    monto_bruto: null,
-    num_comprobante: "",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+        payment_method: null,
+        monto_bruto: null,
+        num_comprobante: "",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
       },
     ]);
   };
-
-
-
-
-
 
   const removePayment = (index: number) => {
     setPayments((prev) => prev.filter((_, i) => i !== index));
@@ -87,9 +78,8 @@ export default function OrderPayments({
     );
   };
 
- const requiresReceipt = (paymentMethod: TipoPago | null) =>
-  paymentMethod === "tarjeta_debito" ||
-  paymentMethod === "tarjeta_credito";
+  const requiresReceipt = (paymentMethod: TipoPago | null) =>
+    paymentMethod === "tarjeta_debito" || paymentMethod === "tarjeta_credito";
 
   return (
     <div className="space-y-3">
@@ -161,33 +151,33 @@ export default function OrderPayments({
                 Valor Recaudado ($)
               </Label>
 
-             <Input
-  type="text"
-  inputMode="numeric"
-  placeholder="0"
-  value={payment.monto_bruto === null ? "" : payment.monto_bruto}
-  onChange={(e) => {
-    const raw = e.target.value;
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={payment.monto_bruto === null ? "" : payment.monto_bruto}
+                onChange={(e) => {
+                  const raw = e.target.value;
 
-    // Bloquea negativos
-    if (raw.startsWith("-")) return;
+                  // Bloquea negativos
+                  if (raw.startsWith("-")) return;
 
-    // Solo dígitos (sin decimales, letras, "e", etc.)
-    if (raw !== "" && !/^\d+$/.test(raw)) return;
+                  // Solo dígitos (sin decimales, letras, "e", etc.)
+                  if (raw !== "" && !/^\d+$/.test(raw)) return;
 
-    // Vacío → null (muestra placeholder)
-    // Número → number
-    const numericValue = raw === "" ? null : Number(raw);
+                  // Vacío → null (muestra placeholder)
+                  // Número → number
+                  const numericValue = raw === "" ? null : Number(raw);
 
-    updatePayment(index, "monto_bruto", numericValue);
-  }}
-  className="bg-background h-10 text-xs"
-  disabled={disabled}
-/>
+                  updatePayment(index, "monto_bruto", numericValue);
+                }}
+                className="bg-background h-10 text-xs"
+                disabled={disabled}
+              />
             </div>
           </div>
 
-          {requiresReceipt(payment.payment_method) && (
+          {requiresReceipt(payment.payment_method) && tenantName !== "autobig" && (
             <div className="space-y-1.5">
               <Label className="text-foreground text-xs font-semibold">
                 N° Aprobación / Voucher
