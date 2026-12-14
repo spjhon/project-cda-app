@@ -1,3 +1,8 @@
+-- ============================================================================
+-- MIGRACIÓN: fetch_admin_contabilidad_diary
+-- Cambio: contar solo órdenes finalizadas (no abiertas, no en prueba, no anuladas)
+-- ============================================================================
+
 CREATE OR REPLACE FUNCTION public.fetch_admin_contabilidad_diary(
     p_tenant_id UUID,
     p_servicio_tipo public.service_type_enum DEFAULT NULL
@@ -12,7 +17,6 @@ AS $$
 DECLARE
     v_tenant_id UUID;
 
-    -- Inicio y fin del día actual en Colombia.
     v_hoy_inicio TIMESTAMP WITH TIME ZONE :=
         DATE_TRUNC(
             'day',
@@ -57,7 +61,7 @@ BEGIN
 
 
     -- =========================================================================
-    -- PASO 2: RECAUDO DE HOY
+    -- PASO 2: RECAUDO DE HOY (solo órdenes finalizadas)
     -- =========================================================================
 
     SELECT COALESCE(
@@ -79,9 +83,8 @@ BEGIN
       -- La orden no debe estar eliminada.
       AND eo.deleted_at IS NULL
 
-      -- La orden no debe estar abierta ni anulada.
-      AND eo.estado_orden <> 'abierta'::order_status_enum
-      AND eo.estado_orden <> 'anulada'::order_status_enum
+      -- Solo órdenes finalizadas (no abiertas, no en prueba, no anuladas).
+      AND eo.estado_orden = 'finalizada'::order_status_enum
 
       -- Excluir reinspecciones.
       AND (
@@ -104,3 +107,22 @@ BEGIN
 
 END;
 $$;
+
+
+-- ============================================================================
+-- PERMISOS DE EJECUCIÓN
+-- ============================================================================
+
+REVOKE ALL
+ON FUNCTION public.fetch_admin_contabilidad_diary(
+    UUID,
+    public.service_type_enum
+)
+FROM PUBLIC;
+
+GRANT EXECUTE
+ON FUNCTION public.fetch_admin_contabilidad_diary(
+    UUID,
+    public.service_type_enum
+)
+TO authenticated;

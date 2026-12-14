@@ -63,6 +63,7 @@ export function useHistorialPlaca({
       enabled && Boolean(placaNormalizada) && Boolean(tenantId),
     staleTime: 1000 * 60 * 2, // 2 min
     queryFn: async (): Promise<HistorialPlacaItem[]> => {
+      console.log("Se ejecuto la query useHistorialPlaca");
       let query = supabaseBrowser
         .from("entry_orders")
         .select(

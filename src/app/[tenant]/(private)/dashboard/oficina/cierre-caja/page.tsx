@@ -39,8 +39,9 @@ export default function CierreCajaPage() {
       existingClosure?.jasper_screenshot_path ||
         existingClosure?.accounting_screenshot_path
     ),
-    staleTime: 1000 * 60 * 50,
+    staleTime: Infinity,
     queryFn: async () => {
+      console.log("Se ejecuto la query useExistingCashClosure")
       const supabase = createSupabaseBrowserClient();
       const bucket = supabase.storage.from("cash-closure-evidence");
 

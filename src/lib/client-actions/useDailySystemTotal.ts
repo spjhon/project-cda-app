@@ -31,6 +31,8 @@ export function useDailySystemTotal({ tenantId, fecha }: UseDailySystemTotalPara
         throw new Error("tenantId y fecha son requeridos");
       }
 
+       console.log("Se ejecuto la query useDailySystemTotal");
+
       const startOfDay = `${fecha}T00:00:00`;
       const endOfDay = `${fecha}T23:59:59.999`;
 

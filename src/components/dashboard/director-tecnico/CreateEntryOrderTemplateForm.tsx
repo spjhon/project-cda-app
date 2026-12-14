@@ -141,8 +141,6 @@ export default function CreateEntryOrderTemplateForm({
 }: CreateEntryOrderTemplateFormProps) {
   const queryClient = useQueryClient();
 
-  console.log("estas es el template completo: ", template)
-
   // El padre entrega la plantilla lista.
   // Este estado se inicializa una sola vez al montar el componente.
   const [formData, setFormData] = useState<OrderTemplateInput>(() => ({

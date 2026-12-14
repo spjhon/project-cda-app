@@ -1,0 +1,1 @@
+alter publication supabase_realtime add table public.entry_order_payments;

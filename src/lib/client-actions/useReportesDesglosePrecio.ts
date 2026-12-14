@@ -57,6 +57,7 @@ export function useReportesDesglosePrecio({
     ],
 
     queryFn: async (): Promise<DesglosePrecioData> => {
+      console.log("Se ejecuto la query useReportesDesglosePrecio");
       if (!tenantId) {
         throw new Error("No se encontró el tenant activo");
       }
@@ -99,7 +100,6 @@ export function useReportesDesglosePrecio({
     // Sin refresco automático: los datos son históricos (hasta ayer),
     // el cron de la vista se encarga de actualizarlos a las 00:01.
     // Si quieres refresco periódico, descomenta:
-    // refetchInterval: 60000,
 
     // No refrescar al volver a la pestaña (datos históricos)
     refetchOnWindowFocus: false,
@@ -107,6 +107,6 @@ export function useReportesDesglosePrecio({
     // Los datos cambian solo cuando cambia el cron (diario), así
     // que la caché puede durar bastante. Pero si el usuario cambia
     // de mes, la queryKey cambia y se vuelve a llamar.
-    staleTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: Infinity
   });
 }

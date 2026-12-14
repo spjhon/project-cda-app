@@ -8,6 +8,8 @@ export function useCreateImageLink(path?: string | null) {
     queryKey: ["create-image-link", path],
 
     queryFn: async () => {
+
+      console.log("Se ejecuto la query useCreateImageLink");
       if (!path) return null;
 
       const supabase = createSupabaseBrowserClient();

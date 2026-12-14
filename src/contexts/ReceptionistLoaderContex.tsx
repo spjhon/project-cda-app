@@ -7,7 +7,7 @@ import { PermissionsContext } from "./PermissionsLoaderContext";
 import { usePathname } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { OrderTemplateType } from "@/types/functions_types";
-import { TenantModuleType } from "@/lib/server-actions/fetch_tenant_modules";
+
 
 // --------------------------------------------
 // TIPOS DEL CONTEXTO
@@ -88,7 +88,6 @@ export default function ReceptionistLoaderContext({
 
     enabled: pathname === "/dashboard/recepcionista" && hasFullInfoModule,
     staleTime: Infinity,
-    refetchInterval: pathname === "/dashboard/recepcionista" ? 20000 : false,
     refetchOnWindowFocus: false,
   });
 

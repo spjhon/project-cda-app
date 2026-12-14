@@ -11,6 +11,7 @@ export function useAnaliticaPersonalizada(filters: AnaliticaFilters) {
     queryKey: ["analitica-personalizada"],
 
     queryFn: async (): Promise<number> => {
+      console.log("Se ejecuto la query useAnaliticaPersonalizada");
       const supabaseBrowser = createSupabaseBrowserClient();
 
       const { data, error } = await supabaseBrowser.rpc(

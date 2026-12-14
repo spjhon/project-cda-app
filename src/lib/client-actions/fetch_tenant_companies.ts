@@ -20,6 +20,8 @@ export function useCompanies() {
 
     queryFn: async () => {
 
+      console.log("Se ejecuto la query useCompanies");
+
         //await new Promise((resolve) => setTimeout(resolve, 2000));
       const { data, error } = await supabaseBrowser
         .from("tenants_company")

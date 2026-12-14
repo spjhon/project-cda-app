@@ -159,7 +159,6 @@ export function useFetchEntryOrder({ orderId, tenantId, readyToProcess }: UseFet
     },
     enabled: !!orderId && readyToProcess, 
     retry: 1,
-    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 }

@@ -293,8 +293,6 @@ const priceSnapshot: PriceSnapshotPayload | null = isReinspeccion
     }
 
 
-    console.log("Este es el price snapshot: ", priceSnapshot)
-
 
 
 

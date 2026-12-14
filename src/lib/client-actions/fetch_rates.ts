@@ -97,6 +97,7 @@ export function useVehicleRates({
       if (!tenantId) {
         throw new Error("No se encontró el ID del tenant")
       }
+       console.log("Se ejecuto la query useVehicleRates");
 
       //await new Promise((resolve) => setTimeout(resolve, 5000));
 

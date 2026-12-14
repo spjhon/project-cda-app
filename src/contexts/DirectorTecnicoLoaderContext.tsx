@@ -130,9 +130,7 @@ const templateQuery = useQuery<OrderTemplateType[], Error>({
   },
 
   enabled: pathname === "/dashboard/director-tecnico/plantillas-creadas" || pathname === "/dashboard/director-tecnico/crear-orden-de-entrada",
-  staleTime: 0,
-  refetchInterval:
-    pathname === "/dashboard/director-tecnico/plantillas-creadas" ? 10000 : false,
+  staleTime: Infinity,
   refetchOnWindowFocus: false,
 });
 

@@ -65,6 +65,7 @@ export function useOrderRate({
     refetchOnReconnect: false, // opcional: evita refetch si se reconecta la red
 
     queryFn: async (): Promise<CalculatedVehicleRate[]> => {
+      console.log("Se ejecuto la query useOrderRate");
       if (!orderId) {
         throw new Error("No se proporcionó un ID de orden válido")
       }

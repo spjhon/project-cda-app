@@ -115,7 +115,6 @@ export function useFetchSarlaftEvidence({
       !!orderId && readyToProcess,
 
     retry: 1,
-    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 }

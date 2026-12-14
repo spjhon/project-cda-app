@@ -197,95 +197,240 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
 
 
 
+// ============================================
+// REALTIME: ESCUCHAR CAMBIOS EN ENTRY_ORDERS Y OTRAS TABLAS
+// ============================================
+useEffect(() => {
+  if (!tenantId) return;
 
+  const channel = supabaseBrowser
+    .channel(`realtime-tenant-${tenantId}`)
 
+    // --------------------------------------------------------
+    // 1. Escuchar cambios en las órdenes de entrada
+    // --------------------------------------------------------
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "entry_orders",
+        filter: `tenant_id=eq.${tenantId}`,
+      },
+      (payload) => {
+        console.log("🔔 Cambio en entry_orders");
 
-  // ============================================
-  // REALTIME: ESCUCHAR CAMBIOS EN ENTRY_ORDERS Y TENANT_CREDITS
-  // ============================================
-  useEffect(() => {
-    if (!tenantId) return;
+        // ======================================================
+        // 1.1 Invalidaciones base (siempre, en cualquier cambio)
+        // ======================================================
+        queryClient.invalidateQueries({ queryKey: ["entry_orders", "list"] });
+        queryClient.invalidateQueries({ queryKey: ["tenant-credits"] });
+        // queryClient.invalidateQueries({ queryKey: ["pending-previous-day-orders"] });
 
-    const channel = supabaseBrowser
-      .channel(`realtime-tenant-${tenantId}`)
-      
-   // --------------------------------------------------------
-      // 1. Escuchar cambios en las órdenes de entrada
-      // --------------------------------------------------------
-      .on(
-        "postgres_changes",
-        {
-          event: "*", // INSERT, UPDATE, DELETE
-          schema: "public",
-          table: "entry_orders",
-          filter: `tenant_id=eq.${tenantId}`,
-        },
-        (payload) => {
-          console.log("🔔 Cambio en entry_orders:", payload);
+        // ======================================================
+        // 1.2 Cálculos compartidos a partir del payload
+        // ======================================================
+        const newOrder = payload.new as {
+          estado_orden?: string;
+          deleted_at?: string | null;
+          es_reinspeccion?: boolean | null;
+          service_type?: string;
+          fecha?: string;
+          created_at?: string;
+        } | null;
+        const oldOrder = payload.old as {
+          estado_orden?: string;
+          deleted_at?: string | null;
+          es_reinspeccion?: boolean | null;
+          service_type?: string;
+          fecha?: string;
+          created_at?: string;
+        } | null;
 
-          // Actualizamos la tabla principal
-          queryClient.invalidateQueries({ queryKey: ["entry_orders", "list"] });
+        // Fila resultante (new en INSERT/UPDATE, old en DELETE)
+        const fila = (newOrder ?? oldOrder) ?? null;
 
-          // Como cambió una orden, los créditos también pudieron haber cambiado
-          queryClient.invalidateQueries({ queryKey: ["tenant-credits"] });
+        const fueFinalizada =
+          newOrder?.estado_orden === "finalizada" ||
+          oldOrder?.estado_orden === "finalizada";
 
-          // Actualizamos la lista de órdenes pendientes de días anteriores
-          queryClient.invalidateQueries({ queryKey: ["pending-previous-day-orders"] });
+        const esReinspeccion = fila?.es_reinspeccion === true;
 
-          // 👇 NUEVO: Si una orden se finalizó (o se modificó/eliminó estando finalizada),
-          // invalidamos el reporte de desglose de precios (y el total del día para el cierre)
-          const newOrder = payload.new as { estado_orden?: string } | null;
-          const oldOrder = payload.old as { estado_orden?: string } | null;
+        const hoyBogota = new Date().toLocaleDateString("en-CA", {
+          timeZone: "America/Bogota",
+        });
 
-          if (
-            newOrder?.estado_orden === "finalizada" ||
-            oldOrder?.estado_orden === "finalizada"
-          ) {
-            queryClient.invalidateQueries({
-              queryKey: ["admin_reportes_desglose_precio", tenantId],
-            });
-            queryClient.invalidateQueries({
-              queryKey: ["daily-system-total", tenantId],
-            });
-          }
-        },
-      )
-      // --------------------------------------------------------
-      // 2. Escuchar cambios manuales en los créditos del CDA
-      // --------------------------------------------------------
-      .on(
-        "postgres_changes",
-        {
-          event: "*", // Escuchamos INSERT (si se crea por primera vez) y UPDATE
-          schema: "public",
-          table: "tenant_credits",
-          filter: `tenant_id=eq.${tenantId}`, // 👈 Usamos tenant_id, no id
-        },
-        (payload) => {
-          console.log("🔔 Créditos actualizados manualmente:", payload);
-          
-          // Forzamos la actualización de los créditos en pantalla
-          queryClient.invalidateQueries({ queryKey: ["tenant-credits"] });
-        },
-      )
-      
-      // --------------------------------------------------------
-      // 3. Suscripción final
-      // --------------------------------------------------------
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          console.log(`🟢 Realtime conectado para el tenant ${tenantId}`);
+        const esDeHoyPorFecha = fila?.fecha
+          ? fila.fecha.slice(0, 10) === hoyBogota
+          : false;
+
+        const esDeHoyPorCreatedAt = fila?.created_at
+          ? fila.created_at.slice(0, 10) === hoyBogota
+          : false;
+
+        // ======================================================
+        // 1.3 Analytics diario
+        //     Solo órdenes finalizadas, no reinspección, no borradas
+        // ======================================================
+        const fueBorrada =
+          newOrder?.deleted_at != null || oldOrder?.deleted_at != null;
+
+        if (fueFinalizada && !esReinspeccion && !fueBorrada) {
+          queryClient.invalidateQueries({
+            queryKey: ["admin_analytics_diary"],
+          });
         }
-      });
 
-    // Limpieza del canal al desmontar el componente o cambiar de tenant
-    return () => {
-      console.log(`🔴 Desconectando Realtime del tenant ${tenantId}`);
-      supabaseBrowser.removeChannel(channel);
-    };
-  }, [tenantId, queryClient, supabaseBrowser]);
+        // ======================================================
+        // 1.4 Desglose de precios y total del día
+        //     Solo órdenes finalizadas
+        // ======================================================
+        if (fueFinalizada) {
+          queryClient.invalidateQueries({
+            queryKey: ["admin_reportes_desglose_precio", tenantId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["daily-system-total", tenantId],
+          });
+        }
 
+        // ======================================================
+        // 1.5 Vehículos por tipo (diario)
+        //     Órdenes RTM de hoy (por fecha), no reinspección
+        // ======================================================
+        const esRTM = fila?.service_type === "RTM";
 
+        if (esRTM && !esReinspeccion && esDeHoyPorFecha) {
+          queryClient.invalidateQueries({
+            queryKey: ["admin_vehicles_by_type_diary"],
+          });
+        }
+
+       // ======================================================
+        // 1.6 Pagos por método (diario)
+        //     Órdenes de hoy (por created_at), no reinspección
+        //     (esta función cuenta en_prueba y finalizada)
+        // ======================================================
+        if (esDeHoyPorCreatedAt && !esReinspeccion) {
+          queryClient.invalidateQueries({
+            queryKey: ["admin_payments_by_method_diary"],
+          });
+        }
+
+        // ======================================================
+        // 1.7 Contabilidad diaria
+        //     Solo órdenes finalizadas, no reinspección
+        //     (tras el cambio, la función solo cuenta finalizada)
+        // ======================================================
+        if (fueFinalizada && !esReinspeccion) {
+          queryClient.invalidateQueries({
+            queryKey: ["admin_analytics_contabilidad_diary"],
+          });
+        }
+      },
+    )
+
+    // --------------------------------------------------------
+    // 2. Escuchar cambios manuales en los créditos del CDA
+    // --------------------------------------------------------
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "tenant_credits",
+        filter: `tenant_id=eq.${tenantId}`,
+      },
+      () => {
+        console.log("🔔 Créditos actualizados manualmente");
+
+        queryClient.invalidateQueries({ queryKey: ["tenant-credits"] });
+      },
+    )
+
+    // --------------------------------------------------------
+    // 3. Escuchar cambios en las plantillas (order_template)
+    // --------------------------------------------------------
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "order_template",
+        filter: `tenant_id=eq.${tenantId}`,
+      },
+      () => {
+        console.log("🔔 Cambio en order_template");
+
+        queryClient.invalidateQueries({
+          queryKey: ["templates", "list", tenantId],
+        });
+      },
+    )
+
+    // --------------------------------------------------------
+    // 4. Escuchar cambios en PQAF (service_requirements)
+    // --------------------------------------------------------
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "service_requirements",
+        filter: `tenant_id=eq.${tenantId}`,
+      },
+      () => {
+        console.log("🔔 Cambio en PQAF");
+
+        // Invalida por prefijo: cubre todas las combinaciones de
+        // orden, fechas, búsqueda, página y filas
+        queryClient.invalidateQueries({
+          queryKey: ["pqaf", "list"],
+        });
+      },
+    )
+
+    // --------------------------------------------------------
+    // 5. Escuchar cambios en pagos (entry_order_payments)
+    // --------------------------------------------------------
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "entry_order_payments",
+        filter: `tenant_id=eq.${tenantId}`,
+      },
+      () => {
+        console.log("🔔 Cambio en entry_order_payments");
+
+        // Pagos por método del día
+        queryClient.invalidateQueries({
+          queryKey: ["admin_payments_by_method_diary"],
+        });
+
+        // Contabilidad diaria: depende de los mismos pagos
+        queryClient.invalidateQueries({
+          queryKey: ["admin_analytics_contabilidad_diary"],
+        });
+      },
+    )
+
+    // --------------------------------------------------------
+    // Suscripción final
+    // --------------------------------------------------------
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        console.log(`🟢 Realtime conectado para el tenant ${tenantId}`);
+      }
+    });
+
+  // Limpieza del canal al desmontar el componente o cambiar de tenant
+  return () => {
+    console.log(`🔴 Desconectando Realtime del tenant ${tenantId}`);
+    supabaseBrowser.removeChannel(channel);
+  };
+}, [tenantId, queryClient, supabaseBrowser]);
 
 
 
@@ -349,14 +494,15 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
       return (data as unknown as EntryOrderListItem[]) || [];
     },
 
-    staleTime: 0,
+    staleTime: Infinity,
     refetchOnWindowFocus: false,
-    //refetchInterval: 15000,
+    
     enabled:
-      pathname === "/dashboard/admin" ||
-      pathname === "/dashboard/recepcionista/ordenes-de-entrada" ||
-      pathname === "/dashboard/director-tecnico" ||
-      pathname === "/dashboard/oficina",
+  !!tenantId &&
+  (pathname === "/dashboard/admin" ||
+    pathname === "/dashboard/recepcionista/ordenes-de-entrada" ||
+    pathname === "/dashboard/director-tecnico" ||
+    pathname === "/dashboard/oficina"),
     placeholderData: keepPreviousData, // 👈 ¡Clave para tablas! Transición fluida al paginar o filtrar.
   });
 
@@ -402,7 +548,12 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
   } = useQuery<PendingPreviousDayOrder[]>({
     queryKey: ["pending-previous-day-orders", tenantId],
 
-    enabled: !!tenantId,
+    enabled:
+  !!tenantId &&
+  (pathname === "/dashboard/admin" ||
+    pathname === "/dashboard/recepcionista/ordenes-de-entrada" ||
+    pathname === "/dashboard/director-tecnico" ||
+    pathname === "/dashboard/oficina"),
 
     // 💡 CAMBIO CLAVE: Quitamos Infinity para que los datos operativos 
     // se mantengan frescos y reflejen la realidad si una orden es cerrada.
@@ -410,6 +561,7 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
     refetchOnWindowFocus: false,
 
     queryFn: async () => {
+      console.log("Se ejecuto la query verificacion de placas del dia anterior")
       const fechaDesde = startOfDay(subDays(new Date(), 7)).toISOString();
       const fechaHasta = startOfDay(new Date()).toISOString();
 
@@ -535,12 +687,18 @@ const hoy = new Date(`${hoyColombia}T12:00:00`);
   //QUERY PARA OBTENER LOS CRÉDITOS DEL TENANT
  const tenantCreditsQuery = useQuery({
   queryKey: ["tenant-credits", tenantId],
-  enabled: !!tenantId,
+  enabled:
+  !!tenantId &&
+  (pathname === "/dashboard/admin" ||
+    pathname === "/dashboard/recepcionista/ordenes-de-entrada" ||
+    pathname === "/dashboard/director-tecnico" ||
+    pathname === "/dashboard/oficina"),
 refetchOnWindowFocus: false,
   staleTime: Infinity,
-  //refetchInterval: 15000,
+  
 
   queryFn: async () => {
+    console.log("Se ejecuto la query tenantCreditsQuery");
     if (!tenantId) {
       throw new Error("Tenant ID no definido.");
     }

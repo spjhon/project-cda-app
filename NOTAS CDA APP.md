@@ -69,6 +69,7 @@ comando para desplegar funciones edge: `pnpx supabase functions deploy`
 - agregar la proteccion de is active tanto en los context como en el proxy y en las funciones y donde aplique
 - hacer la parte del cierre de caja
 - organizar el auth
+- el analitica contable carga antes de finalizar la prueba, no deberia
 
 ## FEATURES QUE FALTAN
 

@@ -618,8 +618,7 @@ export default function ReceptionistLoaderContext({
       return (data as PQAFListItem[]) || [];
     },
 
-    staleTime: 0,
-    refetchInterval: 15000,
+    staleTime: Infinity,
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
   });
@@ -733,9 +732,7 @@ export default function ReceptionistLoaderContext({
 
       throw new Error("El RPC diario no devolvió datos.");
     },
-
-    refetchInterval: 15000,
-    staleTime: 0,
+    staleTime: Infinity,
     enabled: pathname === "/dashboard/admin/analitica" && !!tenantId,
     placeholderData: keepPreviousData, // 👈 Opcional pero recomendado para evitar saltos en los datos del día
   });
@@ -870,8 +867,7 @@ export default function ReceptionistLoaderContext({
       return data as unknown as Record<string, number>;
     },
 
-    refetchInterval: 15000,
-    staleTime: 0,
+    staleTime: Infinity,
     enabled: pathname === "/dashboard/admin/analitica" && !!tenantId,
     placeholderData: keepPreviousData, // 👈 ¡Clave aquí! Evita que la tabla/gráfico parpadee cada 15 segundos cuando se refresca solo en segundo plano.
   });
@@ -966,6 +962,7 @@ export default function ReceptionistLoaderContext({
     ],
 
     queryFn: async () => {
+      console.log("Se ejecuto la query analyticsContabilidadQueryDiary");
       const { data, error } = await supabaseBrowser.rpc(
         "fetch_admin_contabilidad_diary",
         {
@@ -985,11 +982,21 @@ export default function ReceptionistLoaderContext({
       throw new Error("El RPC diario de contabilidad no devolvió datos.");
     },
 
-    refetchInterval: 15000,
-    staleTime: 0,
+   
+    staleTime: Infinity,
     enabled: pathname === "/dashboard/admin/analitica-contable" && !!tenantId,
     placeholderData: keepPreviousData, // 👈 Transición fluida al cambiar de servicio
   });
+
+
+
+
+
+
+
+
+
+
 
   const paymentsByMethodQuery = useQuery<PaymentsByMethodData, Error>({
     queryKey: [
@@ -1105,8 +1112,8 @@ export default function ReceptionistLoaderContext({
       return data as unknown as PaymentsByMethodData;
     },
 
-    refetchInterval: 15000,
-    staleTime: 0,
+   
+    staleTime: Infinity,
     enabled: pathname === "/dashboard/admin/analitica-contable" && !!tenantId,
     placeholderData: keepPreviousData, // 👈 Evita parpadeos cada 15s cuando se refresca en segundo plano
   });

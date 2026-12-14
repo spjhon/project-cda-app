@@ -3,7 +3,6 @@
 -- Obtiene la cantidad de pagos por método para el tenant autenticado
 -- dentro del rango de fechas solicitado.
 -- ============================================================================
-
 CREATE OR REPLACE FUNCTION public.fetch_admin_payments_by_method(
     p_tenant_id UUID,
     p_fecha_desde date DEFAULT current_date,
@@ -17,14 +16,8 @@ AS $$
 DECLARE
     v_tenant_id UUID;
 BEGIN
-
-    -- =========================================================================
-    -- PASO 1: IDENTIFICAR AL TENANT DE FORMA SEGURA
-    -- =========================================================================
-
     IF p_tenant_id IS NULL THEN
-        RAISE EXCEPTION
-            'El tenant seleccionado es obligatorio.';
+        RAISE EXCEPTION 'El tenant seleccionado es obligatorio.';
     END IF;
 
     IF NOT EXISTS (
@@ -36,16 +29,10 @@ BEGIN
           AND su.is_active = true
           AND tp.tenant_id = p_tenant_id
     ) THEN
-        RAISE EXCEPTION
-            'Acceso denegado: el usuario no tiene permisos para este tenant.';
+        RAISE EXCEPTION 'Acceso denegado: el usuario no tiene permisos para este tenant.';
     END IF;
 
     v_tenant_id := p_tenant_id;
-
-
-    -- =========================================================================
-    -- PASO 2: OBTENER CANTIDAD DE PAGOS POR MÉTODO
-    -- =========================================================================
 
     RETURN (
         SELECT jsonb_object_agg(
@@ -58,7 +45,7 @@ BEGIN
         LEFT JOIN (
             SELECT
                 payment_method,
-                SUM(cantidad_pagos)::integer AS cantidad
+                SUM(cantidad_ordenes)::integer AS cantidad   -- 👈 corregido
             FROM public.mv_reportes_contables
             WHERE tenant_id = v_tenant_id
               AND fecha >= p_fecha_desde
@@ -67,7 +54,6 @@ BEGIN
         ) counts
             ON counts.payment_method = enum_value
     );
-
 END;
 $$;
 

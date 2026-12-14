@@ -169,7 +169,7 @@ export async function insertOficinaData({
     };
   }
 
-  console.log("Datos de liquidación de oficina actualizados correctamente:");
+  console.log("Datos de liquidación de oficina actualizados correctamente");
   console.log(`Orden ID: ${orderId}`);
 
   return {
