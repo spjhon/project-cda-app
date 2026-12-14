@@ -241,10 +241,14 @@ export default function OfficeOrderForm({
 
 
 
-if (
+    if (
       payments.length === 0 ||
       payments.some(
-        (payment) => !payment.payment_method || !payment.monto_bruto || payment.monto_bruto < 0,
+        (payment) =>
+          !payment.payment_method ||
+          payment.monto_bruto === null ||
+          payment.monto_bruto === undefined ||
+          payment.monto_bruto < 0,
       )
     ) {
       alert(
