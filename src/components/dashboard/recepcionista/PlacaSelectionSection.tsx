@@ -44,7 +44,6 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getInitialOrderFormData } from "./NewEntryOrder/NewEntryOrderComponent";
 import { OrderTemplateType } from "@/types/functions_types";
 import RuntScraperModalFirefox from "./NewEntryOrder/RuntScraperModalFirefox";
-import RuntScraperModal from "./RuntScraperModal";
 
 interface ServiceOption {
   id: ServiceType;

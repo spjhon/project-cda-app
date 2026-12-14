@@ -121,33 +121,31 @@ export default function SimplePlacaSelectionSection({
 
   // SERVICE TYPE
   const handleServiceTypeChange = (type: string) => {
-    // 1. Definimos los servicios que NO permiten reinspección
-    const serviciosSinReinspeccion = [
-      "preventiva_viajero",
-      "peritaje",
-      "prueba_gases",
-    ];
+  const serviciosSinReinspeccion = [
+    "preventiva_viajero",
+    "peritaje",
+    "prueba_gases",
+  ];
 
-    // 2. Evaluamos si el servicio seleccionado está en esa lista
-    const apagarReinspeccion = serviciosSinReinspeccion.includes(type);
+  const apagarReinspeccion = serviciosSinReinspeccion.includes(type);
 
-    setFormData((prev) => ({
-      ...prev, // Mantenemos todo lo que el usuario ya había escrito (como la placa)
-      service_type: type, // Cambiamos el tipo de servicio
-
-      // 3. Lógica de reinspección:
-      // Si el nuevo servicio está en la lista negra, lo apagamos (false).
-      // Si no (es RTM o Preventiva), mantenemos lo que ya estaba (prev.es_reinspeccion)
-      es_reinspeccion: apagarReinspeccion ? false : prev.es_reinspeccion,
-    }));
-  };
+  setFormData((prev) => ({
+    ...prev,
+    service_type: type,
+    es_reinspeccion: apagarReinspeccion ? false : prev.es_reinspeccion,
+    // Si el nuevo servicio no permite reinspección, limpiamos el id_reprobado
+    id_reprobado: apagarReinspeccion ? "" : prev.id_reprobado,
+  }));
+};
 
   const handleReinspeccionChange = (checked: boolean) => {
-    setFormData((prev) => ({
-      ...prev, // Mantiene el servicio seleccionado (Preventiva, RTM, etc.)
-      es_reinspeccion: checked, // Solo cambia el estado del check
-    }));
-  };
+  setFormData((prev) => ({
+    ...prev,
+    es_reinspeccion: checked,
+    // Si se desmarca reinspección, limpiamos el id_reprobado huérfano
+    id_reprobado: checked ? prev.id_reprobado : "",
+  }));
+};
 
   // ABRIR DIALOG
   const handleOpenChange = (open: boolean) => {
