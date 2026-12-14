@@ -150,6 +150,14 @@ END IF;
       'No se puede indicar una orden reprobada si no es una reinspección.';
   END IF;
 
+    -- ==========================================
+  -- 6.1 FORZAR ESTADO PARA REINSPECCIONES
+  -- ==========================================
+
+  IF v_es_reinspeccion THEN
+    v_estado_orden := 'en_prueba';
+  END IF;
+
 
   -- ==========================================
   -- 7. VALIDAR PERMISOS DEL TENANT

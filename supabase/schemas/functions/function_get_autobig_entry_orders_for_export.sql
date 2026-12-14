@@ -120,9 +120,10 @@ BEGIN
     AND eo.fecha <= p_end_date
     AND eo.deleted_at IS NULL
 
-  ORDER BY
-    -- 1. Fecha ascendente (criterio principal)
-    eo.fecha ASC,
+    ORDER BY
+    -- 1. Día (sin hora): agrupa todas las órdenes del mismo día
+    (eo.fecha AT TIME ZONE 'America/Bogota')::date ASC,
+
     -- 2. Grupo: 0 = RTM solo, 1 = reinspección (-1), 2 = preventiva (PR)
     CASE
       WHEN eo.consecutivo_fur ~ '^[0-9]+$' THEN 0
@@ -130,13 +131,17 @@ BEGIN
       WHEN eo.consecutivo_fur ~ '^PR[0-9]+$' THEN 2
       ELSE 3
     END ASC,
+
     -- 3. Número base dentro del grupo
     CASE
       WHEN eo.consecutivo_fur ~ '^[0-9]+$' THEN eo.consecutivo_fur::BIGINT
       WHEN eo.consecutivo_fur ~ '^[0-9]+-[0-9]+$' THEN SPLIT_PART(eo.consecutivo_fur, '-', 1)::BIGINT
       WHEN eo.consecutivo_fur ~ '^PR[0-9]+$' THEN SUBSTRING(eo.consecutivo_fur FROM 3)::BIGINT
       ELSE NULL
-    END ASC NULLS LAST;
+    END ASC NULLS LAST,
+
+    -- 4. Desempate final por hora (opcional, para orden estable dentro del mismo FUR)
+    eo.fecha ASC;
 
 END;
 $$;

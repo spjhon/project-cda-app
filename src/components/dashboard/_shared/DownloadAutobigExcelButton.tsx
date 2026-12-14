@@ -358,18 +358,17 @@ export function DownloadAutobigExcelButton() {
       // ==========================================================
       worksheet.getColumn("valor_recaudado").numFmt = '"$"#,##0.00';
 
+          // ==========================================================
+      // 4. Alineación general (TODO CENTRADO) y BORDES NEGROS
       // ==========================================================
-      // 4. Alineación general y BORDES NEGROS
-      // ==========================================================
-      worksheet.eachRow((row, rowNumber) => {
+      worksheet.eachRow((row) => {
         row.eachCell({ includeEmpty: true }, (cell) => {
-          // Alineación
-          if (rowNumber > 1) {
-            cell.alignment = {
-              vertical: "middle",
-              horizontal: typeof cell.value === "number" ? "right" : "left",
-            };
-          }
+          // Alineación: Todo centrado horizontal y verticalmente
+          cell.alignment = {
+            vertical: "middle",
+            horizontal: "center",
+            wrapText: true, // Ayuda a que el texto largo no se desborde
+          };
 
           // 👇 APLICAR BORDE NEGRO A TODAS LAS CELDAS
           cell.border = {
