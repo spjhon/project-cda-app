@@ -132,7 +132,7 @@ export function DownloadAutobigExcelButton() {
         { header: "#", key: "numero", width: 8 },
         { header: "FUR", key: "consecutivo_fur", width: 16 },
         { header: "PLACA", key: "placa", width: 14 },
-        { header: "PIN", key: "pin", width: 14 },
+        { header: "PIN", key: "pin", width: 25 },
         { header: "TIPO DE VEHÍCULO", key: "vehiculo_tipo", width: 20 },
         { header: "TIPO DE INSPECCION", key: "tipo_inspeccion", width: 22 },
         { header: "SERVICIO", key: "servicio", width: 18 },
