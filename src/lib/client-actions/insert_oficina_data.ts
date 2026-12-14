@@ -81,11 +81,13 @@ export async function insertOficinaData({
   }
 
   const invalidPayment = payments.some(
-    (payment) =>
-      !payment.payment_method ||
-      !payment.monto_bruto ||
-      payment.monto_bruto < 0,
-  );
+  (payment) =>
+    !payment.payment_method ||
+    payment.monto_bruto === null ||
+    payment.monto_bruto === undefined ||
+    Number.isNaN(Number(payment.monto_bruto)) ||
+    Number(payment.monto_bruto) < 0,
+)
 
   if (invalidPayment) {
     return {
