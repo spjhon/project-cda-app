@@ -106,7 +106,7 @@ export default function AccionesOrderOfficeDialog({
           {/* ========================================== */}
 
           <div className="md:col-span-7 border-t md:border-t-0 md:border-l border-border md:pl-6 pt-4 md:pt-0">
-            <OfficeOrderForm orden={orden} tenantId={tenantId} />
+            <OfficeOrderForm orden={orden} tenantId={tenantId}  onClose={() => onOpenChange(false)} />
           </div>
         </div>
       </DialogContent>

@@ -19,7 +19,8 @@ RETURNS TABLE (
   valor_recaudado NUMERIC(12, 2),
   certificado_runt VARCHAR,
   resultado_inspeccion TEXT,
-  es_reinspeccion BOOLEAN
+  es_reinspeccion BOOLEAN,
+  oficina_comentario TEXT
 )
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -111,7 +112,10 @@ BEGIN
     eo.resultado_revision AS resultado_inspeccion,
 
     -- ¿Es reinspección?
-    COALESCE(eo.es_reinspeccion, FALSE) AS es_reinspeccion   -- 👈 NUEVO
+    COALESCE(eo.es_reinspeccion, FALSE) AS es_reinspeccion,   -- 👈 NUEVO
+
+    -- Observaciones de la oficina (puede ser null)
+    eo.oficina_comentario AS oficina_comentario 
 
   FROM public.entry_orders eo
 

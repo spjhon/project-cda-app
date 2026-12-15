@@ -41,6 +41,7 @@ interface AutobigReportRow {
   certificado_runt: string | null;
   resultado_inspeccion: string | null;
   es_reinspeccion: boolean | null;
+  oficina_comentario: string | null;
 }
 
 /**
@@ -144,6 +145,7 @@ export function DownloadAutobigExcelButton() {
         { header: "RESULTADO INSPECCION", key: "resultado_inspeccion", width: 24 },
         { header: "CERTIFICADOS RESTANTES", key: "certificados_restantes", width: 25 },
         { header: "NUMERO LATERAL", key: "numero_lateral", width: 18 },
+        { header: "COMENTARIOS OFICINA", key: "oficina_comentario", width: 40 },
       ];
 
       // ==========================================================
@@ -196,6 +198,7 @@ export function DownloadAutobigExcelButton() {
           certificados_restantes: "",
           empresa: row.empresa ?? "",
           numero_lateral: "",
+          oficina_comentario: row.oficina_comentario ?? "",
         });
 
         // --- ¿Es preventiva? (se usa tanto para tipo como para resultado) ---

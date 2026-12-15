@@ -39,6 +39,7 @@ import {
   Zap,
   Gauge,
   ShieldAlert,
+  RefreshCw,
 } from "lucide-react";
 
 import { PermissionsContext } from "@/contexts/PermissionsLoaderContext";
@@ -820,7 +821,24 @@ export default function CreatedOrdersTable() {
     <ExportExcelButton />
   ))}
 
-        <div className="flex items-center">{renderStatusBadge()}</div>
+                <div className="flex items-center gap-2">
+          {renderStatusBadge()}
+          
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 text-xs font-medium"
+            onClick={() => entryOrdersQuery?.refetch()}
+            disabled={entryOrdersQuery?.isFetching}
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${
+                entryOrdersQuery?.isFetching ? "animate-spin" : ""
+              }`}
+            />
+            Actualizar
+          </Button>
+        </div>
 
         <Pagination className="mx-0 w-auto">
           <PaginationContent className="gap-1.5">

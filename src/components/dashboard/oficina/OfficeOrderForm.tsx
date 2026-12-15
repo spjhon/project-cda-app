@@ -42,6 +42,7 @@ export interface OfficeFormState {
 interface OfficeOrderFormProps {
   orden: EntryOrderListItem;
   tenantId: string | undefined;
+   onClose: () => void;
 }
 
 
@@ -124,6 +125,7 @@ export interface PriceSnapshotPayload {
 export default function OfficeOrderForm({
   orden,
   tenantId,
+  onClose,
 }: OfficeOrderFormProps) {
   const contextRecived = useContext(PermissionsContext);
 
@@ -325,6 +327,8 @@ const priceSnapshot: PriceSnapshotPayload | null = isReinspeccion
       });
 
       alert(data);
+
+       onClose?.();
     } catch (error: unknown) {
       alert("Ocurrio un error inesperado en la validacion: " + error);
     } finally {
