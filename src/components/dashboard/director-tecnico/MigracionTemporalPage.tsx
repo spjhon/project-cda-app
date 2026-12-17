@@ -483,3 +483,11 @@ export default function MigracionTemporalPage() {
     </div>
   );
 }
+
+
+/**
+ * 
+ * <div className="p-6">
+      <DailyTenantReportButton />
+    </div>
+ */

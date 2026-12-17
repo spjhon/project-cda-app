@@ -37,6 +37,7 @@ import { Database } from "../../../../supabase/types/database.types";
 import { GenericConfirmDialog } from "@/components/feedbackDialogs/GenericConfirmDialog";
 import { useCancelCashClosure } from "@/lib/client-actions/useCancelCashClosure ";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import ImageViewerDialog from "./ImageViewerDialog";
 
 // ============================================================
 // FUNCION PARA CONVERTIR PNG TO JPG Y QUE QUEDE MAS LIVIANA
@@ -182,7 +183,10 @@ export default function CierreCajaComponent({
   const [editedAccountingImage, setEditedAccountingImage] = useState<
     File | string | null | undefined
   >(undefined);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{
+  src: string;
+  fileName: string;
+} | null>(null);
 
   // Valores efectivos sincronizados
   const efectivo =
@@ -705,12 +709,17 @@ export default function CierreCajaComponent({
                       }
                       alt="Miniatura comprobante entidad recaudadora"
                       onClick={() =>
-                        setPreviewImage(
-                          jasperImage instanceof File
-                            ? URL.createObjectURL(jasperImage)
-                            : jasperImage,
-                        )
-                      }
+  setPreviewImage({
+    src:
+      jasperImage instanceof File
+        ? URL.createObjectURL(jasperImage)
+        : jasperImage!,
+    fileName:
+      jasperImage instanceof File
+        ? jasperImage.name
+        : "comprobante-recaudadora.jpg",
+  })
+}
                       className="w-full h-40 object-contain"
                     />
                   </div>
@@ -779,12 +788,17 @@ export default function CierreCajaComponent({
                       }
                       alt="Miniatura comprobante software contable"
                       onClick={() =>
-                        setPreviewImage(
-                          accountingImage instanceof File
-                            ? URL.createObjectURL(accountingImage)
-                            : accountingImage,
-                        )
-                      }
+  setPreviewImage({
+    src:
+      accountingImage instanceof File
+        ? URL.createObjectURL(accountingImage)
+        : accountingImage!,
+    fileName:
+      accountingImage instanceof File
+        ? accountingImage.name
+        : "comprobante-contable.jpg",
+  })
+}
                       className="w-full h-40 object-contain"
                     />
                   </div>
@@ -951,15 +965,14 @@ export default function CierreCajaComponent({
             Vista ampliada del comprobante
           </DialogTitle>
 
-          {previewImage && (
-            <div className="overflow-auto min-h-0 min-w-0">
-              <img
-                src={previewImage}
-                alt="Comprobante ampliado"
-                className="block w-auto h-auto max-w-none max-h-none rounded-md"
-              />
-            </div>
-          )}
+          <ImageViewerDialog
+  open={!!previewImage}
+  onOpenChange={(open) => {
+    if (!open) setPreviewImage(null);
+  }}
+  src={previewImage?.src ?? null}
+  fileName={previewImage?.fileName}
+/>
         </DialogContent>
       </Dialog>
     </div>
