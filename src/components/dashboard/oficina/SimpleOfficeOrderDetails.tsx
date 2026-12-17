@@ -30,7 +30,8 @@ function formatLabel(value: string | null | undefined) {
 
   return value
     .replaceAll("_", " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+    .toLowerCase()
+    .replace(/(^|\s)\p{L}/gu, (char) => char.toUpperCase());
 }
 
 function formatDate(value: string | null) {

@@ -374,7 +374,6 @@ export default function SimplePlacaSelectionSection({
         setFormData((prev) => {
           return {
             ...prev,
-            informacion_buscada: true,
             tenant_id: tenant_id,
             funcionario_id: user_id,
             // 🚗 SECCIÓN: VEHÍCULO
@@ -384,11 +383,11 @@ export default function SimplePlacaSelectionSection({
               blindaje:
                 data?.vehicle?.blindaje ?? prev.vehicle?.blindaje ?? false,
               capacidad_pasajeros:
-                data?.vehicle?.capacidad_pasajeros.toString() ??
+                data?.vehicle?.capacidad_pasajeros?.toString() ??
                 prev.vehicle?.capacidad_pasajeros ??
                 "",
               cilindrada:
-                data?.vehicle?.cilindrada.toString() ??
+                data?.vehicle?.cilindrada?.toString() ??
                 prev.vehicle?.cilindrada ??
                 "",
               clase: data?.vehicle?.clase ?? prev.vehicle?.clase ?? "",
@@ -406,7 +405,7 @@ export default function SimplePlacaSelectionSection({
               linea: data?.vehicle?.linea ?? prev.vehicle?.linea ?? "",
               marca: data?.vehicle?.marca ?? prev.vehicle?.marca ?? "",
               modelo:
-                data?.vehicle?.modelo.toString() ?? prev.vehicle?.modelo ?? "",
+                data?.vehicle?.modelo?.toString() ?? prev.vehicle?.modelo ?? "",
 
               tipo_servicio_vehiculo:
                 data?.vehicle?.tipo_servicio_vehiculo ??
@@ -429,7 +428,6 @@ export default function SimplePlacaSelectionSection({
           ...prev,
           ...initialOrderFormData,
           id_reprobado: prev.id_reprobado,
-          informacion_buscada: false,
           tenant_id: tenant_id,
           funcionario_id: user_id,
           service_type: prev.service_type,

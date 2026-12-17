@@ -16,8 +16,6 @@ export const simpleOrderSchema = z.object({
 
   es_reinspeccion: z.boolean(),
 
-  informacion_buscada: z.boolean(),
-
   service_type: z.string().min(1, "El tipo de servicio es obligatorio"),
 
   estado_orden: z.string().min(1, "El estado de la orden es obligatorio"),

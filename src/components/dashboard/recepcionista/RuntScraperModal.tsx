@@ -272,7 +272,6 @@ export default function RuntScraperModal<
               soat_vencimiento_snapshot:
                 data.payload.soat || prevData.soat_vencimiento_snapshot,
             }),
-            informacion_buscada: true,
             vehicle: {
               ...prev.vehicle,
               capacidad_pasajeros:

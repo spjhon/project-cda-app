@@ -21,7 +21,6 @@ export const initialOrderFormData = {
   service_type: "RTM",
   estado_orden: "abierta",
   soat_vencimiento_snapshot: "",
-  informacion_buscada: false,
   // --- ENTIDAD VEHÍCULO ---
   vehicle: {
     id: "",
@@ -55,7 +54,7 @@ export default function NewSimpleEntryOrderComponent() {
 
   const [formData, setFormData] = useState(initialOrderFormData);
    const [cameraResetKey, setCameraResetKey] = useState(0);
-  console.log(formData)
+  //console.log(formData)
   // Diálogo de éxito
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [successMessages, setSuccessMessages] = useState<
@@ -113,15 +112,22 @@ export default function NewSimpleEntryOrderComponent() {
     e.preventDefault();
     e.stopPropagation();
 
-    const result = simpleOrderSchema.safeParse(formData);
+    const updatedFormData = {
+  ...formData,
+  vehicle: {
+    ...formData.vehicle,
+    es_ensenanza:
+      formData.vehicle.tipo_servicio_vehiculo === "enseñanza",
+  },
+};
+
+const result = simpleOrderSchema.safeParse(updatedFormData);
 
     if (!result.success) {
       setErrorMessages(result.error.issues.map((issue) => issue.message));
       setShowErrorDialog(true);
       return;
     }
-
-    console.log(result.success);
 
     createSimpleOrderMutation.mutate(result.data);
   };

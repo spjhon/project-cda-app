@@ -22,19 +22,19 @@ CREATE TABLE IF NOT EXISTS public.vehicles (
     modelo                  INTEGER NOT NULL,
     
     -- Color actual del vehículo.
-    color                   VARCHAR NOT NULL,
+    color                   VARCHAR NULL,
     
     -- (motocicleta, liviano, pesado, motocarro).
     tipo_vehiculo           vehicle_type_enum NOT NULL,
     
     -- Automóvil, Camioneta, Motocicleta.
-    clase                   VARCHAR NOT NULL,
+    clase                  vehicle_class_enum NOT NULL,
     
     -- Gasolina, Diesel, Eléctrico, GNV.
     combustible             VARCHAR NOT NULL,
     
     -- Vital para determinar tarifas y pruebas de gases.
-    cilindrada              INTEGER NOT NULL,
+    cilindrada              INTEGER NULL,
 
     tipo_servicio_vehiculo public.vehicle_service_type_enum not null default 'particular'::public.vehicle_service_type_enum,
     
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS public.vehicles (
     blindaje                BOOLEAN DEFAULT false NOT NULL,
     
     -- Cantidad máxima de personas permitidas.
-    capacidad_pasajeros     INTEGER NOT NULL,
+    capacidad_pasajeros     INTEGER NULL,
     
     
     -- Indica si es un vehículo de escuela de conducción.

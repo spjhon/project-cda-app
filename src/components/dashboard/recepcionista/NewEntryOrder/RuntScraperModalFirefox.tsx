@@ -38,7 +38,6 @@ export type MinimalFormData = {
   vehicle?: { placa?: string };
   owner_data?: { tipo_documento?: string; numero_documento?: string };
   soat_vencimiento_snapshot?: string;
-  informacion_buscada?: boolean;
 };
 
 export const ID_DOCUMENT_OPTIONS = [
@@ -270,7 +269,6 @@ export default function RuntScraperModalFirefox<
         // Construimos el nuevo objeto de forma segura
         const updatedForm: PrevShape = {
           ...prev,
-          informacion_buscada: true,
           vehicle: {
             ...currentVehicle,
             placa: currentVehicle.placa || placa,

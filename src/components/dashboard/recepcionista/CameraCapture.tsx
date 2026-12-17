@@ -295,7 +295,6 @@ export function CameraCapture({ formData, setFormData }: CameraCaptureProps) {
           ...prev,
           tenant_id: tenant_id,
           funcionario_id: user_id,
-          //informacion_buscada: true, // Marcamos que la búsqueda fue exitosa
           vehicle: {
             ...prev.vehicle,
             placa: placaLimpia,
@@ -332,7 +331,7 @@ export function CameraCapture({ formData, setFormData }: CameraCaptureProps) {
       {/* Vista de cámara */}
       {/* ================================================== */}
       {cameraActive && (
-        <div className="relative overflow-hidden rounded-xl border border-border bg-black flex items-center justify-center w-full min-h-[250px] md:min-h-[350px]">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-black flex items-center justify-center w-full min-h-62.5 md:min-h-87.5">
           <video
             ref={videoRef}
             autoPlay

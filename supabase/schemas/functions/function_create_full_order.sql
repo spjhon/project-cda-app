@@ -202,7 +202,7 @@ BEGIN
         (v_vehicle_json->>'modelo')::integer,
         (v_vehicle_json->>'color'),
         (v_vehicle_json->>'tipo_vehiculo')::public.vehicle_type_enum,
-        (v_vehicle_json->>'clase'),
+        (v_vehicle_json->>'clase')::public.vehicle_class_enum,
         (v_vehicle_json->>'combustible'),
         (v_vehicle_json->>'cilindrada')::integer, 
         COALESCE((v_vehicle_json->>'blindaje')::boolean, false),
@@ -498,3 +498,17 @@ BEGIN
     RETURN v_order_id;
 END;
 $$;
+
+-- ============================================================
+-- REVOKE de permisos por defecto
+-- ============================================================
+REVOKE ALL ON FUNCTION public.create_full_order(jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_full_order(jsonb) FROM anon;
+REVOKE ALL ON FUNCTION public.create_full_order(jsonb) FROM authenticated;
+
+-- ============================================================
+-- GRANT de ejecución (ajusta según tu modelo de permisos)
+-- ============================================================
+GRANT EXECUTE ON FUNCTION public.create_full_order(jsonb) TO authenticated;
+-- Si usas service_role para llamadas administrativas:
+GRANT EXECUTE ON FUNCTION public.create_full_order(jsonb) TO service_role;

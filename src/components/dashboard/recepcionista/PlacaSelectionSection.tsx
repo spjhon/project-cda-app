@@ -536,11 +536,11 @@ export default function PlacaSelectionSection({
               blindaje:
                 data?.vehicle?.blindaje ?? prev.vehicle?.blindaje ?? false,
               capacidad_pasajeros:
-                data?.vehicle?.capacidad_pasajeros.toString() ??
+                data?.vehicle?.capacidad_pasajeros?.toString() ??
                 prev.vehicle?.capacidad_pasajeros ??
                 "",
               cilindrada:
-                data?.vehicle?.cilindrada.toString() ??
+                data?.vehicle?.cilindrada?.toString() ??
                 prev.vehicle?.cilindrada ??
                 "",
               clase: data?.vehicle?.clase ?? prev.vehicle?.clase ?? "",
@@ -558,7 +558,7 @@ export default function PlacaSelectionSection({
               linea: data?.vehicle?.linea ?? prev.vehicle?.linea ?? "",
               marca: data?.vehicle?.marca ?? prev.vehicle?.marca ?? "",
               modelo:
-                data?.vehicle?.modelo.toString() ?? prev.vehicle?.modelo ?? "",
+                data?.vehicle?.modelo?.toString() ?? prev.vehicle?.modelo ?? "",
               propietario_actual_id:
                 data?.vehicle?.propietario_actual_id ??
                 prev.vehicle?.propietario_actual_id ??

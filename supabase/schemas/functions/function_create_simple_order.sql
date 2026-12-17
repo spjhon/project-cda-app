@@ -26,7 +26,6 @@ DECLARE
   v_estado_orden TEXT;
 
   v_es_reinspeccion BOOLEAN;
-  v_informacion_buscada BOOLEAN;
 
   -- ==========================================
   -- VARIABLES DE CONTROL
@@ -81,8 +80,6 @@ BEGIN
   v_es_reinspeccion :=
     COALESCE((p_order_data->>'es_reinspeccion')::BOOLEAN, FALSE);
 
-  v_informacion_buscada :=
-    COALESCE((p_order_data->>'informacion_buscada')::BOOLEAN, FALSE);
 
   v_service_type :=
     NULLIF(TRIM(p_order_data->>'service_type'), '');
@@ -362,22 +359,7 @@ WHERE id = v_funcionario_id;
 -- PROCESO E IDENTIFICACIÓN DEL VEHÍCULO
 -- =========================================================
 
-IF v_informacion_buscada THEN
 
--- Validar color
-IF NULLIF(TRIM(p_order_data->'vehicle'->>'color'), '') IS NULL THEN
-    RAISE EXCEPTION 'El color del vehículo es obligatorio cuando se registra su información completa.';
-END IF;
-
--- Validar cilindrada
-IF NULLIF(TRIM(p_order_data->'vehicle'->>'cilindrada'), '') IS NULL THEN
-    RAISE EXCEPTION 'La cilindrada del vehículo es obligatoria cuando se registra su información completa.';
-END IF;
-
--- Validar capacidad de pasajeros
-IF NULLIF(TRIM(p_order_data->'vehicle'->>'capacidad_pasajeros'), '') IS NULL THEN
-    RAISE EXCEPTION 'La capacidad de pasajeros del vehículo es obligatoria cuando se registra su información completa.';
-END IF;
 
     INSERT INTO public.vehicles (
         tenant_id,
@@ -385,13 +367,10 @@ END IF;
         marca,
         linea,
         modelo,
-        color,
         tipo_vehiculo,
         clase,
         combustible,
-        cilindrada,
         blindaje,
-        capacidad_pasajeros,
         es_ensenanza,
         es_extranjero,
         tipo_servicio_vehiculo,
@@ -403,13 +382,10 @@ END IF;
         p_order_data->'vehicle'->>'marca',
         p_order_data->'vehicle'->>'linea',
         (p_order_data->'vehicle'->>'modelo')::integer,
-        p_order_data->'vehicle'->>'color',
         (p_order_data->'vehicle'->>'tipo_vehiculo')::public.vehicle_type_enum,
-        p_order_data->'vehicle'->>'clase',
+        (p_order_data->'vehicle'->>'clase')::public.vehicle_class_enum,
         p_order_data->'vehicle'->>'combustible',
-        (p_order_data->'vehicle'->>'cilindrada')::integer,
         (p_order_data->'vehicle'->>'blindaje')::boolean,
-        (p_order_data->'vehicle'->>'capacidad_pasajeros')::integer,
         (p_order_data->'vehicle'->>'es_ensenanza')::boolean,
         (p_order_data->'vehicle'->>'es_extranjero')::boolean,
         (p_order_data->'vehicle'->>'tipo_servicio_vehiculo')::public.vehicle_service_type_enum,
@@ -420,13 +396,10 @@ END IF;
         marca = EXCLUDED.marca,
         linea = EXCLUDED.linea,
         modelo = EXCLUDED.modelo,
-        color = EXCLUDED.color,
         tipo_vehiculo = EXCLUDED.tipo_vehiculo,
         clase = EXCLUDED.clase,
         combustible = EXCLUDED.combustible,
-        cilindrada = EXCLUDED.cilindrada,
         blindaje = EXCLUDED.blindaje,
-        capacidad_pasajeros = EXCLUDED.capacidad_pasajeros,
         es_ensenanza = EXCLUDED.es_ensenanza,
         es_extranjero = EXCLUDED.es_extranjero,
         tipo_servicio_vehiculo = EXCLUDED.tipo_servicio_vehiculo
@@ -435,18 +408,6 @@ END IF;
     -- Recuperar el ID del vehículo insertado o actualizado.
     RETURNING id INTO v_vehicle_id;
 
-
-      
-
-ELSE
-
-    -- No se registra ni se asocia ningún vehículo.
-    v_vehicle_id := NULL;
-
-
-    
-
-END IF;
 
 -- =========================================================
 -- INSERTAR ORDEN DE ENTRADA
@@ -471,13 +432,10 @@ INSERT INTO public.entry_orders (
     vehiculo_marca_snapshot,
     vehiculo_linea_snapshot,
     vehiculo_modelo_snapshot,
-    vehiculo_color_snapshot,
     vehiculo_tipo_snapshot,
     vehiculo_clase_snapshot,
     vehiculo_combustible_snapshot,
-    vehiculo_cilindrada_snapshot,
     vehiculo_blindaje_snapshot,
-    vehiculo_capacidad_pasajeros_snapshot,
     vehiculo_es_ensenanza_snapshot,
     vehiculo_tipo_servicio_snapshot,
     vehiculo_es_extranjero_snapshot,
@@ -504,13 +462,10 @@ VALUES (
     NULLIF(TRIM(p_order_data->'vehicle'->>'marca'), ''),
     NULLIF(TRIM(p_order_data->'vehicle'->>'linea'), ''),
     NULLIF(p_order_data->'vehicle'->>'modelo', '')::INTEGER,
-    NULLIF(TRIM(p_order_data->'vehicle'->>'color'), ''),
     NULLIF(p_order_data->'vehicle'->>'tipo_vehiculo', '')::public.vehicle_type_enum,
-    NULLIF(TRIM(p_order_data->'vehicle'->>'clase'), ''),
+    NULLIF(TRIM(p_order_data->'vehicle'->>'clase'), '')::public.vehicle_class_enum,
     NULLIF(p_order_data->'vehicle'->>'combustible', ''),
-    NULLIF(p_order_data->'vehicle'->>'cilindrada', '')::INTEGER,
     (p_order_data->'vehicle'->>'blindaje')::BOOLEAN,
-    NULLIF(p_order_data->'vehicle'->>'capacidad_pasajeros', '')::INTEGER,
     (p_order_data->'vehicle'->>'es_ensenanza')::BOOLEAN,
     NULLIF(p_order_data->'vehicle'->>'tipo_servicio_vehiculo', '')::public.vehicle_service_type_enum,
     (p_order_data->'vehicle'->>'es_extranjero')::BOOLEAN,
@@ -540,22 +495,10 @@ ON CONFLICT (id) DO UPDATE SET
     vehiculo_marca_snapshot = EXCLUDED.vehiculo_marca_snapshot,
     vehiculo_linea_snapshot = EXCLUDED.vehiculo_linea_snapshot,
     vehiculo_modelo_snapshot = EXCLUDED.vehiculo_modelo_snapshot,
-    vehiculo_color_snapshot = COALESCE(
-    EXCLUDED.vehiculo_color_snapshot,
-    public.entry_orders.vehiculo_color_snapshot
-),
     vehiculo_tipo_snapshot = EXCLUDED.vehiculo_tipo_snapshot,
     vehiculo_clase_snapshot = EXCLUDED.vehiculo_clase_snapshot,
     vehiculo_combustible_snapshot = EXCLUDED.vehiculo_combustible_snapshot,
-    vehiculo_cilindrada_snapshot = COALESCE(
-    EXCLUDED.vehiculo_cilindrada_snapshot,
-    public.entry_orders.vehiculo_cilindrada_snapshot
-),
     vehiculo_blindaje_snapshot = EXCLUDED.vehiculo_blindaje_snapshot,
-    vehiculo_capacidad_pasajeros_snapshot = COALESCE(
-    EXCLUDED.vehiculo_capacidad_pasajeros_snapshot,
-    public.entry_orders.vehiculo_capacidad_pasajeros_snapshot
-),
     vehiculo_es_ensenanza_snapshot = EXCLUDED.vehiculo_es_ensenanza_snapshot,
     vehiculo_tipo_servicio_snapshot = EXCLUDED.vehiculo_tipo_servicio_snapshot,
     vehiculo_es_extranjero_snapshot = EXCLUDED.vehiculo_es_extranjero_snapshot,
@@ -582,3 +525,18 @@ RETURNING id INTO v_order_id;
 
 END;
 $$;
+
+
+-- ============================================================
+-- REVOKE de permisos por defecto (opcional pero recomendado)
+-- ============================================================
+REVOKE ALL ON FUNCTION public.create_simple_order(jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_simple_order(jsonb) FROM anon;
+REVOKE ALL ON FUNCTION public.create_simple_order(jsonb) FROM authenticated;
+
+-- ============================================================
+-- GRANT de ejecución (ajusta según tu modelo de permisos)
+-- ============================================================
+GRANT EXECUTE ON FUNCTION public.create_simple_order(jsonb) TO authenticated;
+-- Si usas service_role para llamadas administrativas:
+GRANT EXECUTE ON FUNCTION public.create_simple_order(jsonb) TO service_role;
