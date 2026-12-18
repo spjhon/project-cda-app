@@ -139,6 +139,7 @@ export interface EntryOrderListItem {
   service_type: Database["public"]["Enums"]["service_type_enum"];
   vehiculo_tipo_snapshot: Database["public"]["Enums"]["vehicle_type_enum"];
 vehiculo_tipo_servicio_snapshot: Database["public"]["Enums"]["vehicle_service_type_enum"];
+vehiculo_clase_snapshot: string;
 vehiculo_combustible_snapshot: string | null;
 vehiculo_blindaje_snapshot: boolean;
 vehiculo_es_ensenanza_snapshot: boolean;

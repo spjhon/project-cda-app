@@ -15,6 +15,7 @@ import {
   Globe,
   Tag,
   Wrench,
+  Layers,
 } from "lucide-react";
 
 interface SimpleEntryOrderTechnicalSheetProps {
@@ -282,6 +283,13 @@ export default function SimpleEntryOrderTechnicalSheet({
             label="Tipo de vehículo"
             value={formatLabel(orden.vehiculo_tipo_snapshot)}
             color="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+          />
+
+          <CompactInfo
+            icon={Layers}
+            label="Clase de vehículo"
+            value={formatLabel(orden.vehiculo_clase_snapshot)}
+            color="bg-teal-500/10 text-teal-600 dark:text-teal-400"
           />
 
           <CompactInfo

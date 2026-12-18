@@ -1,18 +1,5 @@
 import { z } from "zod"
-
-// ============================================================
-// ENUMS DE PAGO
-// ============================================================
-
-const TipoPagoEnum = [
-  "efectivo",
-  "tarjeta_debito",
-  "tarjeta_credito",
-  "sistecredito",
-  "addi",
-  "transferencia",
-  "qr",
-] as const
+import { Database } from "../../../supabase/types/database.types"
 
 // ============================================================
 // SCHEMA: OFFICE ORDER (el que ya tienes)
@@ -176,4 +163,4 @@ export const priceSnapshotSchema = z
 export type OfficeOrderInput = z.infer<typeof officeOrderSchema>
 export type PriceSnapshotInput = z.infer<typeof priceSnapshotSchema>
 export type PriceSnapshotFeeInput = z.infer<typeof priceSnapshotFeeSchema>
-export type TipoPago = (typeof TipoPagoEnum)[number]
+export type TipoPago = Database["public"]["Enums"]["office_payment_type_enum"];

@@ -15,6 +15,7 @@ import {
   Globe,
   Tag,
   Wrench,
+  Layers,
 } from "lucide-react";
 
 interface SimpleOfficeOrderDetailsProps {
@@ -195,7 +196,7 @@ export default function SimpleOfficeOrderDetails({
       {/* TIPO DE INGRESO Y SOAT */}
       {/* ========================================== */}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2">
 
         {/* Tipo de ingreso */}
 
@@ -214,19 +215,6 @@ export default function SimpleOfficeOrderDetails({
             {orden.es_reinspeccion
               ? "⚠️ REINSPECCIÓN (2ª Entrada)"
               : "✅ PRIMERA VEZ"}
-          </span>
-        </div>
-
-        {/* Vencimiento SOAT */}
-
-        <div className="p-2.5 rounded-lg border bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-400 flex flex-col justify-between">
-          <span className="text-[10px] uppercase font-bold tracking-wider opacity-80 flex items-center gap-1.5">
-            <CalendarDays className="h-3.5 w-3.5" />
-            Vencimiento SOAT
-          </span>
-
-          <span className="text-xs font-black mt-0.5">
-            {formatDate(orden.soat_vencimiento_snapshot)}
           </span>
         </div>
       </div>
@@ -305,6 +293,13 @@ export default function SimpleOfficeOrderDetails({
             label="Tipo de vehículo"
             value={formatLabel(orden.vehiculo_tipo_snapshot)}
             color="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+          />
+
+          <VehicleInfoRow
+            icon={Layers}
+            label="Clase de vehículo"
+            value={formatLabel(orden.vehiculo_clase_snapshot)}
+            color="bg-teal-500/10 text-teal-600 dark:text-teal-400"
           />
 
           <VehicleInfoRow

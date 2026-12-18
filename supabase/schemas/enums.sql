@@ -56,7 +56,8 @@ CREATE TYPE public.office_payment_type_enum AS ENUM (
   'sistecredito', 
   'addi', 
   'transferencia', 
-  'qr'
+  'qr',
+  'credito_propio_cda'
 );
 
 COMMENT ON TYPE public.office_payment_type_enum IS 

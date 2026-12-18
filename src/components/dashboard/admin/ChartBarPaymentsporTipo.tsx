@@ -57,6 +57,7 @@ const nombresMetodosPago: Record<
   addi: "Addi",
   transferencia: "Transferencia",
   qr: "QR",
+  credito_propio_cda: "Credito Propio CDA"
 };
 
 // ============================================================================

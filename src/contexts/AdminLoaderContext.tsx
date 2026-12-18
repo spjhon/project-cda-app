@@ -375,18 +375,10 @@ export type AdminContabilidadData = {
 
 
 
+export type OfficePaymentType =
+  Database["public"]["Enums"]["office_payment_type_enum"];
 
-export type PaymentsByMethodData = {
-  efectivo: number;
-  tarjeta_debito: number;
-  tarjeta_credito: number;
-  sistecredito: number;
-  addi: number;
-  transferencia: number;
-  qr: number;
-};
-
-
+export type PaymentsByMethodData = Record<OfficePaymentType, number>;
 
 
 

@@ -15,6 +15,7 @@ import {
 
 import { TipoPago } from "@/lib/zod-schemas/oficinaInfo-schema";
 import { EntryOrderPaymentDetail } from "@/types/functions_types";
+import { Database } from "../../../../supabase/types/database.types";
 
 interface OrderPaymentsProps {
   payments: EntryOrderPaymentDetail[];
@@ -23,14 +24,22 @@ interface OrderPaymentsProps {
   tenantName: string;
 }
 
-const SELECT_METODO_PAGO = [
+type OfficePaymentType =
+  Database["public"]["Enums"]["office_payment_type_enum"];
+
+const SELECT_METODO_PAGO: {
+  label: string;
+  value: OfficePaymentType;
+}[] = [
   { label: "Efectivo", value: "efectivo" },
   { label: "Tarjeta Débito", value: "tarjeta_debito" },
   { label: "Tarjeta Crédito", value: "tarjeta_credito" },
+  { label: "Credito Propio CDA", value: "credito_propio_cda" },
   { label: "Sistecredito", value: "sistecredito" },
   { label: "Addi", value: "addi" },
   { label: "Transferencia", value: "transferencia" },
   { label: "QR", value: "qr" },
+  
 ];
 
 const MAX_PAYMENTS = 7;

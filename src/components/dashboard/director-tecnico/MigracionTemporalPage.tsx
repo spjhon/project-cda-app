@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Loader2 } from "lucide-react";
 import { Json } from "../../../../supabase/types/database.types";
+import { DailyTenantReportButton } from "./DailyTenantReportButton";
 
 // Tipo para una fila del Excel (las llaves son los headers)
 type ExcelRow = Record<string, string | number | boolean | null | undefined>;
