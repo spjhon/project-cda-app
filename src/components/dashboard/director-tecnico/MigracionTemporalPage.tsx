@@ -481,6 +481,10 @@ export default function MigracionTemporalPage() {
           <div key={i}>{log}</div>
         ))}
       </div>
+
+      <div className="p-6">
+      <DailyTenantReportButton />
+    </div>
     </div>
   );
 }
