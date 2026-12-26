@@ -649,38 +649,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"vehicle_service_rate_companies": {
-                  Row: {
-                    "company_id": string,"created_at": string,"id": string,"tenant_id": string,"updated_at": string,"vehicle_service_rate_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "company_id": string,"created_at"?: string,"id"?: string,"tenant_id": string,"updated_at"?: string,"vehicle_service_rate_id": string
-                  }
-                  Update: {
-                    "company_id"?: string,"created_at"?: string,"id"?: string,"tenant_id"?: string,"updated_at"?: string,"vehicle_service_rate_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "vehicle_service_rate_companies_company_id_fkey"
-      columns: ["company_id"]
-isOneToOne: false
-      referencedRelation: "tenants_company"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "vehicle_service_rate_companies_rate_id_fkey"
-      columns: ["vehicle_service_rate_id"]
-isOneToOne: false
-      referencedRelation: "vehicle_service_rate"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "vehicle_service_rate_companies_tenant_id_fkey"
-      columns: ["tenant_id"]
-isOneToOne: false
-      referencedRelation: "tenants"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"vehicle_service_rate_fuels": {
                   Row: {
                     "created_at": string,"fuel_type": Database["public"]['Enums']["fuel_type_enum"],"id": string,"tenant_id": string,"updated_at": string,"vehicle_service_rate_id": string
@@ -843,7 +811,7 @@ isOneToOne: false
 { Args: { "p_order_data": Json }; Returns: Json
                            },
 "create_tenant_company":
-{ Args: { "p_address"?: string,"p_email"?: string,"p_name": string,"p_nit": string,"p_phone"?: string,"p_tenant_id": string }; Returns: {
+{ Args: { "p_address"?: string,"p_email"?: string,"p_id"?: string,"p_name": string,"p_nit": string,"p_phone"?: string,"p_tenant_id": string }; Returns: {
               "address": string | null,
 "created_at": string,
 "deleted_at": string | null,
@@ -862,7 +830,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "create_vehicle_service_rate":
-{ Args: { "p_base_price_rtm": number,"p_classes"?: Json,"p_company_ids"?: Json,"p_fees"?: Json,"p_fuels"?: Json,"p_iva_percentage": number,"p_name": string,"p_service_type": Database["public"]['Enums']["service_type_enum"],"p_service_types"?: Json,"p_tenant_id": string,"p_vehicle_type": Database["public"]['Enums']["vehicle_type_enum"] }; Returns: string
+{ Args: { "p_base_price_rtm": number,"p_classes"?: Json,"p_fees"?: Json,"p_fuels"?: Json,"p_iva_percentage": number,"p_name": string,"p_service_type": Database["public"]['Enums']["service_type_enum"],"p_service_types"?: Json,"p_tenant_id": string,"p_vehicle_type": Database["public"]['Enums']["vehicle_type_enum"] }; Returns: string
                            },
 "fetch_admin_analitics":
 { Args: { "p_ano_solicitado": number,"p_mes_solicitado": number,"p_servicio_tipo"?: Database["public"]['Enums']["service_type_enum"],"p_tenant_id": string }; Returns: {
@@ -913,7 +881,7 @@ isOneToOne: false
             }[]
                            },
 "fetch_order_rate":
-{ Args: { "p_company_id"?: string,"p_order_id": string }; Returns: {
+{ Args: { "p_order_id": string }; Returns: {
               "base_price": number,"fees": Json,"iva_percentage": number,"name": string,"rate_id": string,"vehicle_age_years": number
             }[]
                            },
@@ -944,7 +912,7 @@ isOneToOne: false
                            },
 "fetch_vehicle_service_rates":
 { Args: { "p_tenant_id": string }; Returns: {
-              "base_price": number,"classes": Json,"companies": Json,"created_at": string,"fees": Json,"fuels": Json,"id": string,"is_active": boolean,"iva_percentage": number,"name": string,"service_type": Database["public"]['Enums']["service_type_enum"],"service_types": Json,"tenant_id": string,"vehicle_type": Database["public"]['Enums']["vehicle_type_enum"]
+              "base_price": number,"classes": Json,"created_at": string,"fees": Json,"fuels": Json,"id": string,"is_active": boolean,"iva_percentage": number,"name": string,"service_type": Database["public"]['Enums']["service_type_enum"],"service_types": Json,"tenant_id": string,"vehicle_type": Database["public"]['Enums']["vehicle_type_enum"]
             }[]
                            },
 "get_analitica_personalizada":

@@ -7,6 +7,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Loader2 } from "lucide-react";
 import { Json } from "../../../../supabase/types/database.types";
 import { DailyTenantReportButton } from "./DailyTenantReportButton";
+import BulkDirectorTechnicalUpload from "./BulkDirectorTechnicalUpload.tsx";
 
 // Tipo para una fila del Excel (las llaves son los headers)
 type ExcelRow = Record<string, string | number | boolean | null | undefined>;
@@ -485,6 +486,7 @@ export default function MigracionTemporalPage() {
       <div className="p-6">
       <DailyTenantReportButton />
     </div>
+    <BulkDirectorTechnicalUpload></BulkDirectorTechnicalUpload>
     </div>
   );
 }

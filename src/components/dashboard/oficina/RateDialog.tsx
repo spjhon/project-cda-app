@@ -135,7 +135,8 @@ export const CLASE_OPTIONS: {
   { value: "cuadriciclo", label: "Cuadriciclo" },
 ];
 
-type VehicleServiceType = Database["public"]["Enums"]["vehicle_service_type_enum"];
+type VehicleServiceType =
+  Database["public"]["Enums"]["vehicle_service_type_enum"];
 
 const RATE_SERVICE_TYPES: {
   value: VehicleServiceType;
@@ -153,9 +154,6 @@ const RATE_SERVICE_TYPES: {
 // TIPOS
 // -----------------------------------------------------------------------------
 
-
-
-
 type CreateVehicleServiceRateData = {
   tenant_id: string;
   name: string;
@@ -167,7 +165,6 @@ type CreateVehicleServiceRateData = {
   base_price_rtm: number | "";
   iva_percentage: number | "";
   fees: CreateFeeInput[];
-  company_ids: string[];
 };
 
 interface MultiSelectOption<T extends string> {
@@ -309,8 +306,7 @@ const INITIAL_FORM: CreateVehicleServiceRateData = {
   base_price_rtm: "",
   iva_percentage: "",
   fees: [],
-  company_ids: [],
-}
+};
 
 // -----------------------------------------------------------------------------
 // COMPONENTE
@@ -319,7 +315,7 @@ const INITIAL_FORM: CreateVehicleServiceRateData = {
 export function RateDialog() {
   const contextReceived = useContext(PermissionsContext);
 
-const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   const tenantId = contextReceived?.PermissionsContextValue?.tenantObject?.id;
 
@@ -330,10 +326,7 @@ const queryClient = useQueryClient()
     tenant_id: tenantId ?? "",
   });
 
-
-
- const createVehicleServiceRateMutation = useCreateVehicleServiceRate()
-
+  const createVehicleServiceRateMutation = useCreateVehicleServiceRate();
 
   const [errors, setErrors] = useState<string | null>(null);
 
@@ -347,7 +340,10 @@ const queryClient = useQueryClient()
   // HANDLERS
   // ---------------------------------------------------------------------------
 
-  const handleChange = (field: keyof CreateVehicleServiceRateData, value: string) => {
+  const handleChange = (
+    field: keyof CreateVehicleServiceRateData,
+    value: string,
+  ) => {
     setForm((previous) => ({
       ...previous,
       [field]: value,
@@ -361,75 +357,58 @@ const queryClient = useQueryClient()
     });
   };
 
-  
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
 
+    // ========================================================
+    // VALIDAR DATOS CON ZOD
+    // ========================================================
 
-const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-  event.preventDefault();
-  event.stopPropagation();
+    const normalizedRate = {
+      ...form,
+      iva_percentage:
+        form.iva_percentage === "" ? null : Number(form.iva_percentage),
+      base_price_rtm: Number(form.base_price_rtm),
+    };
 
+    const result = createVehicleServiceRateSchema.safeParse(normalizedRate);
 
+    if (!result.success) {
+      setErrors(result.error.issues.map((issue) => issue.message).join("\n"));
 
-  // ========================================================
-  // VALIDAR DATOS CON ZOD
-  // ========================================================
-
-  const normalizedRate = {
-  ...form,
-  iva_percentage:
-    form.iva_percentage === "" ? null : Number(form.iva_percentage),
-  base_price_rtm: Number(form.base_price_rtm)
-};
-
-const result = createVehicleServiceRateSchema.safeParse(normalizedRate);
-
- 
-
-  if (!result.success) {
-    setErrors(
-      result.error.issues
-        .map((issue) => issue.message)
-        .join("\n")
-    );
-
-    setIsErrorOpen(true);
-
-    return;
-  }
-
-// ========================================================
-// CREAR RATE PRINCIPAL
-// ========================================================
-
-createVehicleServiceRateMutation.mutate(
-  {
-    ...result.data
-  },
-  {
-    onSuccess: async () => {
-  await queryClient.invalidateQueries({
-    queryKey: ["vehicle-rates", form.tenant_id],
-    exact: true,
-  })
-
-  setSuccessMessages("La tarifa fue creada correctamente.")
-
-  setIsSuccessOpen(true)
-  setIsOpen(false)
-},
-    onError: (error) => {
-      setErrors(error.message);
       setIsErrorOpen(true);
-    },
-  }
-);
 
+      return;
+    }
 
+    // ========================================================
+    // CREAR RATE PRINCIPAL
+    // ========================================================
 
-};
+    createVehicleServiceRateMutation.mutate(
+      {
+        ...result.data,
+      },
+      {
+        onSuccess: async () => {
+          await queryClient.invalidateQueries({
+            queryKey: ["vehicle-rates", form.tenant_id],
+            exact: true,
+          });
 
+          setSuccessMessages("La tarifa fue creada correctamente.");
 
-
+          setIsSuccessOpen(true);
+          setIsOpen(false);
+        },
+        onError: (error) => {
+          setErrors(error.message);
+          setIsErrorOpen(true);
+        },
+      },
+    );
+  };
 
   // ---------------------------------------------------------------------------
   // RENDER
@@ -590,18 +569,6 @@ createVehicleServiceRateMutation.mutate(
                 />
               </div>
 
-
-              {/**
-               * 
-               * <CompanyRateSelector
-                form={form}
-                setForm={setForm}
-              />
-               * 
-               * 
-               */}
-              
-
               {/* ----------------------------------------------------------------
                   PRECIO BASE
               ----------------------------------------------------------------- */}
@@ -629,7 +596,7 @@ createVehicleServiceRateMutation.mutate(
                 <FieldLabel htmlFor="iva_percentage">IVA (%)</FieldLabel>
 
                 <Input
-                required
+                  required
                   id="iva_percentage"
                   type="number"
                   min="0"

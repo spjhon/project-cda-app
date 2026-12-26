@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useContext, useState, type FormEvent } from "react";
@@ -23,6 +22,7 @@ import { useCreateCompany } from "@/lib/client-actions/create_tenant_company";
 import { PermissionsContext } from "@/contexts/PermissionsLoaderContext";
 
 type CompanyFormState = {
+  id: string;
   tenant_id: string;
   nit: string;
   name: string;
@@ -31,7 +31,29 @@ type CompanyFormState = {
   email: string;
 };
 
-export function CreateCompanyDialog() {
+type Company = {
+  id: string;
+  tenant_id: string;
+  nit: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+};
+
+type CreateCompanyDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  company?: Company | null;
+  onClose: () => void;
+};
+
+export function CreateCompanyDialog({
+  open,
+  onOpenChange,
+  company,
+  onClose,
+}: CreateCompanyDialogProps) {
   const permissionsContext = useContext(PermissionsContext);
 
   const tenant_id =
@@ -39,35 +61,30 @@ export function CreateCompanyDialog() {
 
   const createCompany = useCreateCompany();
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isErrorOpen, setIsErrorOpen] = useState(false);
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
 
   const [errors, setErrors] = useState<string[]>([]);
   const [successMessages, setSuccessMessages] = useState<string[]>([]);
 
-  const [form, setForm] = useState<CompanyFormState>({
-    tenant_id,
-    nit: "",
-    name: "",
-    address: "",
-    phone: "",
-    email: "",
-  });
+  const [form, setForm] = useState<CompanyFormState>(() => ({
+    id: company?.id ?? "",
+    tenant_id: company?.tenant_id ?? tenant_id,
+    nit: company?.nit ?? "",
+    name: company?.name ?? "",
+    address: company?.address ?? "",
+    phone: company?.phone ?? "",
+    email: company?.email ?? "",
+  }));
 
-  const handleChange = (
-    field: keyof CompanyFormState,
-    value: string,
-  ) => {
+  const handleChange = (field: keyof CompanyFormState, value: string) => {
     setForm((prev) => ({
       ...prev,
       [field]: value,
     }));
   };
 
-  const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     // Usar siempre el tenant actual del contexto.
@@ -84,9 +101,7 @@ export function CreateCompanyDialog() {
 
     try {
       // El RPC devuelve la empresa registrada o actualizada.
-      const savedCompany = await createCompany.mutateAsync(
-        result.data,
-      );
+      const savedCompany = await createCompany.mutateAsync(result.data);
 
       // Mostrar datos reales devueltos por PostgreSQL.
       setSuccessMessages([
@@ -97,28 +112,17 @@ export function CreateCompanyDialog() {
         `Tenant: ${savedCompany.tenant_id}`,
       ]);
 
-      // Limpiar el formulario conservando el tenant actual.
-      setForm({
-        tenant_id,
-        nit: "",
-        name: "",
-        address: "",
-        phone: "",
-        email: "",
-      });
-
       setErrors([]);
 
       // Cerrar el formulario y mostrar el éxito.
-      setIsFormOpen(false);
+      onOpenChange(false);
+
       setIsSuccessOpen(true);
     } catch (error: unknown) {
       const errorMessages =
         error instanceof Error
           ? [error.message]
-          : [
-              "Ocurrió un error inesperado al registrar la empresa.",
-            ];
+          : ["Ocurrió un error inesperado al registrar la empresa."];
 
       setErrors(errorMessages);
       setIsErrorOpen(true);
@@ -128,21 +132,29 @@ export function CreateCompanyDialog() {
   return (
     <>
       <Dialog
-        open={isFormOpen}
-        onOpenChange={setIsFormOpen}
-      >
-        <DialogTrigger
-          render={<Button>Agregar empresa</Button>}
-        />
+  open={open}
+  onOpenChange={(value) => {
+    onOpenChange(value);
 
+    if (!value) {
+      onClose();
+    }
+  }}
+>
+        <DialogTrigger
+          render={<Button type="button">Agregar nueva empresa</Button>}
+        />
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleSubmit}>
             <DialogHeader>
-              <DialogTitle>Registrar empresa</DialogTitle>
+              <DialogTitle>
+                {company ? "Editar empresa" : "Registrar empresa"}
+              </DialogTitle>
 
               <DialogDescription>
-                Ingresa los datos de la empresa que deseas
-                registrar para este CDA.
+                {company
+                  ? "Actualiza los datos de la empresa."
+                  : "Ingresa los datos de la empresa que deseas registrar para este CDA."}
               </DialogDescription>
             </DialogHeader>
 
@@ -153,34 +165,26 @@ export function CreateCompanyDialog() {
                   id="company-nit"
                   name="nit"
                   value={form.nit}
-                  onChange={(event) =>
-                    handleChange("nit", event.target.value)
-                  }
+                  onChange={(event) => handleChange("nit", event.target.value)}
                   placeholder="Ej. 900123456-7"
                   required
                 />
               </Field>
 
               <Field>
-                <Label htmlFor="company-name">
-                  Razón social
-                </Label>
+                <Label htmlFor="company-name">Razón social</Label>
                 <Input
                   id="company-name"
                   name="name"
                   value={form.name}
-                  onChange={(event) =>
-                    handleChange("name", event.target.value)
-                  }
+                  onChange={(event) => handleChange("name", event.target.value)}
                   placeholder="Nombre de la empresa"
                   required
                 />
               </Field>
 
               <Field>
-                <Label htmlFor="company-address">
-                  Dirección
-                </Label>
+                <Label htmlFor="company-address">Dirección</Label>
                 <Input
                   id="company-address"
                   name="address"
@@ -207,9 +211,7 @@ export function CreateCompanyDialog() {
               </Field>
 
               <Field>
-                <Label htmlFor="company-email">
-                  Correo electrónico
-                </Label>
+                <Label htmlFor="company-email">Correo electrónico</Label>
                 <Input
                   id="company-email"
                   name="email"
@@ -224,13 +226,12 @@ export function CreateCompanyDialog() {
             </FieldGroup>
 
             <div className="flex justify-end">
-              <Button
-                type="submit"
-                disabled={createCompany.isPending}
-              >
+              <Button type="submit" disabled={createCompany.isPending}>
                 {createCompany.isPending
                   ? "Guardando..."
-                  : "Guardar empresa"}
+                  : company
+                    ? "Actualizar empresa"
+                    : "Guardar empresa"}
               </Button>
             </div>
           </form>
@@ -247,7 +248,13 @@ export function CreateCompanyDialog() {
 
       <GenericSuccessDialog
         isOpen={isSuccessOpen}
-        setIsOpen={setIsSuccessOpen}
+        setIsOpen={(value) => {
+          setIsSuccessOpen(value);
+
+          if (!value) {
+            onClose();
+          }
+        }}
         headerText="Operación exitosa"
         descriptionText="La información de la empresa fue procesada correctamente."
         messages={successMessages}

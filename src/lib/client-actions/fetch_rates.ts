@@ -34,14 +34,6 @@ type VehicleServiceType =
 // TIPO DE RATE
 // ============================================================
 
-// ============================================================
-// TIPO DE EMPRESA RELACIONADA
-// ============================================================
-
-export interface VehicleRateCompany {
-  id: string
-  name: string
-}
 
 export interface VehicleRate {
   id: string
@@ -62,9 +54,6 @@ export interface VehicleRate {
   service_types: VehicleServiceType[]
 
   fees: VehicleRateFee[]
-
-  // Empresas relacionadas con la tarifa
-  companies: VehicleRateCompany[]
 }
 
 

@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.vehicle_service_rate_companies;

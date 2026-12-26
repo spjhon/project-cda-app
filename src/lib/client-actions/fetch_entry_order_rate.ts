@@ -32,7 +32,6 @@ export interface RateFeeForCalculation {
 
 interface UseOrderRateArgs {
   orderId: string | undefined
-  companyId: string | null
 }
 
 export interface OrderRateData {
@@ -53,12 +52,11 @@ export interface OrderRateData {
 
 export function useOrderRate({
   orderId,
-  companyId,
 }: UseOrderRateArgs) {
   const supabase = createSupabaseBrowserClient()
 
   return useQuery<CalculatedVehicleRate[], Error>({
-    queryKey: ["order-rate", orderId, companyId],
+    queryKey: ["order-rate", orderId],
     enabled: Boolean(orderId),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -72,7 +70,6 @@ export function useOrderRate({
 
       const { data, error } = await supabase.rpc("fetch_order_rate", {
         p_order_id: orderId,
-        p_company_id: companyId ?? undefined,
       })
 
       if (error) {

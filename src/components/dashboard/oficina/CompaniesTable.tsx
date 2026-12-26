@@ -17,6 +17,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  Pencil,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -32,6 +33,7 @@ export function CompaniesTable() {
     NonNullable<ReturnType<typeof useCompanies>["data"]>[number] | null
   >(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isCompanyDialogOpen, setIsCompanyDialogOpen] = useState(false);
 
   const {
     data: companies,
@@ -130,7 +132,16 @@ export function CompaniesTable() {
       {/* ACCIONES DE LA TABLA */}
 
       <div className="flex justify-end">
-        <CreateCompanyDialog />
+        <CreateCompanyDialog
+        key={selectedCompany?.id ?? "new-company"}
+          open={isCompanyDialogOpen}
+          onOpenChange={setIsCompanyDialogOpen}
+          company={selectedCompany}
+          onClose={() => {
+            setIsCompanyDialogOpen(false);
+            setSelectedCompany(null);
+          }}
+        />
       </div>
 
       {/* CONTENEDOR DE LA TABLA */}
@@ -222,20 +233,37 @@ export function CompaniesTable() {
                   <TableCell className="py-3">{company.email || "—"}</TableCell>
 
                   <TableCell className="py-3 text-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      title="Eliminar empresa"
-                      aria-label={`Eliminar empresa ${company.name}`}
-                      className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => {
-                        setSelectedCompany(company);
-                        setIsDeleteDialogOpen(true);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Editar empresa"
+                        aria-label={`Editar empresa ${company.name}`}
+                        className="h-8 w-8"
+                        onClick={() => {
+                          setSelectedCompany(company);
+                          setIsCompanyDialogOpen(true);
+                        }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Eliminar empresa"
+                        aria-label={`Eliminar empresa ${company.name}`}
+                        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => {
+                          setSelectedCompany(company);
+                          setIsDeleteDialogOpen(true);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))

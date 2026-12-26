@@ -1,16 +1,11 @@
-
--- Eliminar la versión anterior, que no recibía p_tenant_id.
-DROP FUNCTION IF EXISTS public.create_tenant_company(
-    text, text, text, text, text
-);
-
 CREATE OR REPLACE FUNCTION public.create_tenant_company(
     p_tenant_id uuid,
     p_nit text,
     p_name text,
     p_address text DEFAULT NULL,
     p_phone text DEFAULT NULL,
-    p_email text DEFAULT NULL
+    p_email text DEFAULT NULL,
+    p_id uuid DEFAULT NULL
 )
 RETURNS public.tenants_company
 LANGUAGE plpgsql
@@ -74,35 +69,54 @@ BEGIN
     END IF;
 
     -- =========================================================
-    -- PASO 3: CREAR O ACTUALIZAR LA EMPRESA POR NIT Y TENANT
+    -- PASO 3: ACTUALIZAR O CREAR EMPRESA
     -- =========================================================
 
-    INSERT INTO public.tenants_company (
-        tenant_id,
-        nit,
-        name,
-        address,
-        phone,
-        email
-    )
-    VALUES (
-        p_tenant_id,
-        btrim(p_nit),
-        btrim(p_name),
-        NULLIF(btrim(p_address), ''),
-        NULLIF(btrim(p_phone), ''),
-        NULLIF(btrim(p_email), '')
-    )
-    ON CONFLICT (tenant_id, nit)
-    DO UPDATE SET
-        name = EXCLUDED.name,
-        address = EXCLUDED.address,
-        phone = EXCLUDED.phone,
-        email = EXCLUDED.email,
-        deleted_at = NULL,
-        updated_at = now()
-    RETURNING *
-    INTO v_company;
+    IF p_id IS NOT NULL THEN
+
+        -- Actualizar una empresa existente del tenant autorizado.
+        UPDATE public.tenants_company
+        SET
+            nit = btrim(p_nit),
+            name = btrim(p_name),
+            address = NULLIF(btrim(p_address), ''),
+            phone = NULLIF(btrim(p_phone), ''),
+            email = NULLIF(btrim(p_email), ''),
+            deleted_at = NULL,
+            updated_at = now()
+        WHERE id = p_id
+          AND tenant_id = p_tenant_id
+        RETURNING *
+        INTO v_company;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'No se encontró la empresa solicitada en este tenant.';
+        END IF;
+
+    ELSE
+
+        -- Crear una empresa nueva.
+        INSERT INTO public.tenants_company (
+            tenant_id,
+            nit,
+            name,
+            address,
+            phone,
+            email
+        )
+        VALUES (
+            p_tenant_id,
+            btrim(p_nit),
+            btrim(p_name),
+            NULLIF(btrim(p_address), ''),
+            NULLIF(btrim(p_phone), ''),
+            NULLIF(btrim(p_email), '')
+        )
+        RETURNING *
+        INTO v_company;
+
+    END IF;
 
     -- =========================================================
     -- PASO 4: RETORNAR LA EMPRESA
@@ -117,9 +131,9 @@ $$;
 -- =============================================================
 
 REVOKE ALL ON FUNCTION public.create_tenant_company(
-    uuid, text, text, text, text, text
+    uuid, text, text, text, text, text, uuid
 ) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.create_tenant_company(
-    uuid, text, text, text, text, text
+    uuid, text, text, text, text, text, uuid
 ) TO authenticated;

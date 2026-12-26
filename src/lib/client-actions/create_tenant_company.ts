@@ -17,6 +17,7 @@ export function useCreateCompany() {
       const { data: company, error } = await supabaseBrowser.rpc(
         "create_tenant_company",
         {
+          p_id: data.id,
          p_tenant_id: data.tenant_id,
           p_nit: data.nit,
           p_name: data.name,

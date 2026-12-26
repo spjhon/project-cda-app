@@ -238,9 +238,6 @@ BEGIN
         rate_price_snapshot =
             p_rate_price_snapshot,
 
-        company_id =
-            p_company_id,
-
         company_name_snapshot =
             v_company_name,
 

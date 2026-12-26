@@ -6,6 +6,10 @@
 import { z } from "zod";
 
 export const companySchema = z.object({
+  id: z
+  .union([z.uuid(), z.literal("")])
+  .optional()
+  .transform((value) => value || undefined),
     tenant_id: z.string().min(1, "El tenant es obligatorio"),
   nit: z
     .string()

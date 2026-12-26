@@ -186,7 +186,6 @@ export default function OfficeOrderForm({
     error: orderRateError,
     isError: isOrderRateError,
   } = useOrderRate({
-    companyId: selectedCompanyId,
     orderId: orden.id,
   });
 

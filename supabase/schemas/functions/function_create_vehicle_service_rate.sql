@@ -14,8 +14,7 @@ CREATE OR REPLACE FUNCTION public.create_vehicle_service_rate(
     p_fuels JSONB DEFAULT '[]'::JSONB,
     p_classes JSONB DEFAULT '[]'::JSONB,
     p_service_types JSONB DEFAULT '[]'::JSONB,
-    p_fees JSONB DEFAULT '[]'::JSONB,
-    p_company_ids JSONB DEFAULT '[]'::JSONB
+    p_fees JSONB DEFAULT '[]'::JSONB
 )
 RETURNS UUID
 LANGUAGE plpgsql
@@ -24,7 +23,7 @@ SET search_path = public
 AS $$
 DECLARE
     v_rate_id UUID;
-    v_company_count INTEGER;
+    
 
     v_fuels JSONB :=
         COALESCE(NULLIF(p_fuels, 'null'::JSONB), '[]'::JSONB);
@@ -38,8 +37,6 @@ DECLARE
     v_fees JSONB :=
         COALESCE(NULLIF(p_fees, 'null'::JSONB), '[]'::JSONB);
 
-    v_company_ids JSONB :=
-        COALESCE(NULLIF(p_company_ids, 'null'::JSONB), '[]'::JSONB);
 
 BEGIN
 
@@ -72,38 +69,6 @@ BEGIN
     ) THEN
         RAISE EXCEPTION
             'Acceso denegado: el usuario no tiene permisos para este tenant.';
-    END IF;
-
-    -- ========================================================
-    -- PASO 3: VALIDAR COMPANIES
-    -- ========================================================
-
-    -- Si no hay empresas, no se requiere validación.
-    IF jsonb_array_length(v_company_ids) > 0 THEN
-
-        -- Verificar que todos los IDs sean UUID válidos.
-        -- Una conversión inválida cancela la operación.
-        PERFORM company_id::UUID
-        FROM jsonb_array_elements_text(v_company_ids) AS company_id;
-
-        -- Contar empresas existentes, del tenant y no eliminadas.
-        SELECT COUNT(DISTINCT company_id::UUID)
-        INTO v_company_count
-        FROM jsonb_array_elements_text(v_company_ids) AS company_id
-        INNER JOIN public.tenants_company AS company
-            ON company.id = company_id::UUID
-        WHERE company.tenant_id = p_tenant_id
-          AND company.deleted_at IS NULL;
-
-        -- Rechazar si alguna empresa no es válida.
-        IF v_company_count <> (
-            SELECT COUNT(DISTINCT company_id::UUID)
-            FROM jsonb_array_elements_text(v_company_ids) AS company_id
-        ) THEN
-            RAISE EXCEPTION
-                'Una o más empresas no existen, pertenecen a otro tenant o están eliminadas.';
-        END IF;
-
     END IF;
 
     -- ========================================================
@@ -199,25 +164,43 @@ BEGIN
     FROM jsonb_array_elements(v_fees) AS fee;
 
     -- ========================================================
-    -- PASO 9: INSERTAR COMPANIES
-    -- ========================================================
-
-    INSERT INTO public.vehicle_service_rate_companies (
-        tenant_id,
-        vehicle_service_rate_id,
-        company_id
-    )
-    SELECT DISTINCT
-        p_tenant_id,
-        v_rate_id,
-        company_id::UUID
-    FROM jsonb_array_elements_text(v_company_ids) AS company_id;
-
-    -- ========================================================
-    -- PASO 10: DEVOLVER ID
+    -- PASO 9: DEVOLVER ID
     -- ========================================================
 
     RETURN v_rate_id;
 
 END;
 $$;
+
+
+-- ============================================================
+-- PERMISOS
+-- ============================================================
+
+REVOKE ALL ON FUNCTION public.create_vehicle_service_rate(
+    UUID,
+    TEXT,
+    public.vehicle_type_enum,
+    NUMERIC,
+    NUMERIC,
+    public.service_type_enum,
+    JSONB,
+    JSONB,
+    JSONB,
+    JSONB
+)
+FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.create_vehicle_service_rate(
+    UUID,
+    TEXT,
+    public.vehicle_type_enum,
+    NUMERIC,
+    NUMERIC,
+    public.service_type_enum,
+    JSONB,
+    JSONB,
+    JSONB,
+    JSONB
+)
+TO authenticated;

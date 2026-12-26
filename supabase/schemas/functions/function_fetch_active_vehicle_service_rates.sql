@@ -47,8 +47,7 @@ RETURNS TABLE (
     fuels JSONB,
     classes JSONB,
     service_types JSONB,
-    fees JSONB,
-    companies JSONB
+    fees JSONB
 )
 
 LANGUAGE sql
@@ -157,37 +156,7 @@ AS $$
                   AND ft.tenant_id = vsr.tenant_id
             ),
             '[]'::JSONB
-        ) AS fees,
-
-        -- ====================================================
-        -- EMPRESAS RELACIONADAS
-        -- ====================================================
-        -- Devuelve el identificador y nombre de cada empresa
-        -- relacionada con la tarifa.
-        --
-        -- Excluye las empresas eliminadas lógicamente.
-        -- ====================================================
-
-        COALESCE(
-            (
-                SELECT jsonb_agg(
-                    jsonb_build_object(
-                        'id', tc.id,
-                        'name', tc.name
-                    )
-                    ORDER BY tc.name
-                )
-                FROM public.vehicle_service_rate_companies AS vsrc
-                INNER JOIN public.tenants_company AS tc
-                    ON tc.id = vsrc.company_id
-                   AND tc.tenant_id = vsrc.tenant_id
-                WHERE vsrc.vehicle_service_rate_id = vsr.id
-                  AND vsrc.tenant_id = vsr.tenant_id
-                  AND tc.tenant_id = vsr.tenant_id
-                  AND tc.deleted_at IS NULL
-            ),
-            '[]'::JSONB
-        ) AS companies
+        ) AS fees
 
     FROM public.vehicle_service_rate AS vsr
 
@@ -199,3 +168,14 @@ AS $$
         vsr.created_at;
 
 $$;
+
+
+-- ============================================================
+-- PERMISOS
+-- ============================================================
+
+REVOKE ALL ON FUNCTION public.fetch_vehicle_service_rates(UUID)
+FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.fetch_vehicle_service_rates(UUID)
+TO authenticated;

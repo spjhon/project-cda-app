@@ -14,10 +14,11 @@ Mandar las migraciones de local a la nube linkeada de supabase: `pnpx supabase d
 
 Local Types Generation: `pnpx supabase gen types typescript --local > supabase/types/database.types.ts` o `pnpx supabase gen types typescript --db-url "postgresql://postgres:postgres@localhost:54322/postgres?sslmode=disable" > supabase/types/database.types.ts` y luego `pnpx oxfmt supabase/types/database.types.ts`
 
-Make full local system schema backup: `pnpx supabase db dump --local > backup_completo.sql` o `pnpx supabase db dump --db-url "postgresql://postgres:postgres@localhost:54322/postgres" > backup_schema.sql`
-backup solo de la data: `pnpx supabase db dump --db-url "postgresql://postgres:postgres@localhost:54322/postgres" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" > backup_data.sql`
-restore de la data despues del reset: `docker exec -i supabase_db_project-cda-app psql -U postgres -d postgres < backup_data.sql`
-restaurar data en la nube: `pnpx supabase db execute --db-url "postgresql://postgres:TU_CONTRASEÑA_REAL@db.lyktizihszlbmzzjrqye.supabase.co:5432/postgres" --file backup_data.sql`
+Backup Datos: `pnpx supabase db dump --remote="postgresql://postgres:---@db.lyktizihszlbmzzjrqye.supabase.co:5432/postgres" --data-only --schema=public --use-copy -f backup/public-data.sql`
+
+Backup Datos AUTH: `pnpx supabase db dump --remote="postgresql://postgres:---@db.lyktizihszlbmzzjrqye.supabase.co:5432/postgres" --data-only --schema=auth --use-copy -f backup/auth-data.sql`
+
+Backup Storage: `pnpx supabase --experimental storage cp --remote=lyktizihszlbmzzjrqye --recursive --jobs 3 ss:///tenants-public .\backup\storage\tenants-public` y luego `pnpx supabase --experimental storage cp --remote=lyktizihszlbmzzjrqye --recursive --jobs 3 ss:///cash-closure-evidence .\backup\storage\cash-closure-evidence` y para las firmas `pnpx supabase --experimental storage cp --remote=lyktizihszlbmzzjrqye --recursive --jobs 3 ss:///signatures .\backup\storage\signatures`
 
 To link with established env: `pnpx supabase link --project-ref lyktizihszlbmzzjrqye`
 
@@ -70,6 +71,7 @@ comando para desplegar funciones edge: `pnpx supabase functions deploy`
 - hacer la parte del cierre de caja
 - organizar el auth
 - el analitica contable carga antes de finalizar la prueba, no deberia
+- revizar la estrucutra de los create y los edit y los delete de los formularios de toda la app, para que se actualize por id
 
 ## FEATURES QUE FALTAN
 

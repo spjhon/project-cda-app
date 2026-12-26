@@ -1,8 +1,8 @@
+
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createSupabaseBrowserClient } from "../supabase/client";
-
 
 type DeleteCompanyParams = {
   companyId: string;
@@ -17,23 +17,24 @@ export function useDeleteCompany() {
 
       const { data, error } = await supabaseBrowser
         .from("tenants_company")
-        .update({
-          deleted_at: new Date().toISOString(),
-        })
+        .delete()
         .eq("id", companyId)
-        .is("deleted_at", null)
         .select("id")
         .maybeSingle();
 
       if (error) {
-        throw new Error(`Error al eliminar la empresa: ${error.message}`);
+        throw new Error(
+          `Error al eliminar la empresa: ${error.message}`,
+        );
       }
 
       if (!data) {
         throw new Error(
-          "No se encontró la empresa, ya fue eliminada o no tienes permisos para modificarla.",
+          "No se encontró la empresa o no tienes permisos para eliminarla.",
         );
       }
+
+      return data;
     },
 
     onSuccess: async () => {

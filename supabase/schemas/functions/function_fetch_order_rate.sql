@@ -1,7 +1,5 @@
-
 CREATE OR REPLACE FUNCTION public.fetch_order_rate(
-    p_order_id UUID,
-    p_company_id UUID DEFAULT NULL
+    p_order_id UUID
 )
 RETURNS TABLE (
     rate_id UUID,
@@ -21,9 +19,10 @@ DECLARE
     v_vehiculo_edad INTEGER;
 BEGIN
 
-    /*
-     * 1. Obtener la información necesaria de la orden.
-     */
+    -- ============================================================
+    -- 1. OBTENER LA INFORMACIÓN NECESARIA DE LA ORDEN
+    -- ============================================================
+
     SELECT
         eo.id,
         eo.tenant_id,
@@ -42,24 +41,19 @@ BEGIN
     END IF;
 
 
-    /*
-     * 2. Calcular la edad del vehículo.
-     */
+    -- ============================================================
+    -- 2. CALCULAR LA EDAD DEL VEHÍCULO
+    -- ============================================================
+
     v_vehiculo_edad :=
         EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER
         - v_order.vehiculo_modelo_snapshot;
 
 
-    /*
-     * 3. Buscar una tarifa compatible.
-     *
-     * Prioridad:
-     *   0. Tarifa asociada a la empresa seleccionada.
-     *   1. Tarifa general, sin empresas asociadas.
-     *
-     * Si no se encuentra una tarifa preferencial compatible,
-     * se utiliza la tarifa general, si existe.
-     */
+    -- ============================================================
+    -- 3. BUSCAR UNA TARIFA COMPATIBLE
+    -- ============================================================
+
     RETURN QUERY
     SELECT
         vsr.id AS rate_id,
@@ -68,10 +62,10 @@ BEGIN
         vsr.iva_percentage,
         v_vehiculo_edad,
 
-        /*
-         * 4. Obtener los fees correspondientes a la tarifa
-         * y a la edad del vehículo.
-         */
+        -- ========================================================
+        -- 4. OBTENER LOS FEES SEGÚN LA EDAD DEL VEHÍCULO
+        -- ========================================================
+
         COALESCE(
             (
                 SELECT jsonb_agg(
@@ -149,69 +143,23 @@ BEGIN
                 v_order.vehiculo_tipo_servicio_snapshot
       )
 
-      /*
-       * 5. Filtrar tarifas por empresa.
-       *
-       * Caso A:
-       * La tarifa está asociada a la empresa seleccionada.
-       *
-       * Caso B:
-       * La tarifa no tiene ninguna empresa asociada,
-       * por lo que es una tarifa general.
-       *
-       * Una tarifa asociada exclusivamente a otras empresas
-       * no se considera una tarifa general.
-       */
-      AND (
-          (
-              p_company_id IS NOT NULL
-              AND EXISTS (
-                  SELECT 1
-                  FROM public.vehicle_service_rate_companies AS vsrc
-                  WHERE vsrc.vehicle_service_rate_id = vsr.id
-                    AND vsrc.tenant_id = v_order.tenant_id
-                    AND vsrc.company_id = p_company_id
-              )
-          )
-
-          OR NOT EXISTS (
-              SELECT 1
-              FROM public.vehicle_service_rate_companies AS vsrc
-              WHERE vsrc.vehicle_service_rate_id = vsr.id
-                AND vsrc.tenant_id = v_order.tenant_id
-          )
-      )
-
-    /*
-     * 6. La tarifa específica de la empresa tiene prioridad.
-     * Si no existe, gana la tarifa general.
-     */
-    ORDER BY
-        CASE
-            WHEN p_company_id IS NOT NULL
-             AND EXISTS (
-                 SELECT 1
-                 FROM public.vehicle_service_rate_companies AS vsrc
-                 WHERE vsrc.vehicle_service_rate_id = vsr.id
-                   AND vsrc.tenant_id = v_order.tenant_id
-                   AND vsrc.company_id = p_company_id
-             )
-            THEN 0
-            ELSE 1
-        END,
-        vsr.id;
-
-
+    -- Seleccionar una sola tarifa compatible.
+    ORDER BY vsr.id
+    LIMIT 1;
 
 END;
 $$;
 
 
--- 3. Revocar el acceso público (cierra la puerta a anon)
-REVOKE EXECUTE ON FUNCTION public.fetch_order_rate(UUID, UUID) FROM PUBLIC;
+-- ============================================================
+-- PERMISOS
+-- ============================================================
 
--- 4. Dar acceso solo a usuarios autenticados
-GRANT EXECUTE ON FUNCTION public.fetch_order_rate(UUID, UUID) TO authenticated;
+REVOKE ALL ON FUNCTION public.fetch_order_rate(UUID)
+FROM PUBLIC, anon, authenticated;
 
--- 5. (Opcional) Dar acceso al backend con service_role
-GRANT EXECUTE ON FUNCTION public.fetch_order_rate(UUID, UUID) TO service_role;
+GRANT EXECUTE ON FUNCTION public.fetch_order_rate(UUID)
+TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.fetch_order_rate(UUID)
+TO service_role;
